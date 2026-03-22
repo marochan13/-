@@ -1,0 +1,1927 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Play, Pause, RotateCcw, Trophy, Clock, Settings, 
+  BarChart3, Box as BoxIcon, ShieldAlert, Music, Medal, 
+  Calendar, ShoppingCart, Coins, SkipForward, Gift, Shirt,
+  Moon, Sun, CheckCircle2, ChevronDown, ChevronUp, Building2, BookOpen
+} from 'lucide-react';
+
+const WORK_TIME = 25 * 60;
+const BREAK_TIME = 5 * 60;
+
+const SUBJECTS = {
+  gendaibun: { id: 'gendaibun', label: '現代文', hex: '#4ade80', twBg: 'bg-green-400' },
+  koten: { id: 'kobun', label: '古典', hex: '#16a34a', twBg: 'bg-green-600' },
+  math1A: { id: 'math1A', label: '数学I・A', hex: '#60a5fa', twBg: 'bg-blue-400' },
+  math2B: { id: 'math2B', label: '数学II・B', hex: '#3b82f6', twBg: 'bg-blue-500' },
+  math3C: { id: 'math3C', label: '数学III・C', hex: '#2563eb', twBg: 'bg-blue-600' },
+  englishCom: { id: 'englishCom', label: '英語コミュ', hex: '#f87171', twBg: 'bg-red-400' },
+  englishLog: { id: 'englishLog', label: '論理・表現', hex: '#dc2626', twBg: 'bg-red-600' },
+  physics: { id: 'physics', label: '物理', hex: '#facc15', twBg: 'bg-yellow-400' },
+  chemistry: { id: 'chemistry', label: '化学', hex: '#eab308', twBg: 'bg-yellow-500' },
+  biology: { id: 'biology', label: '生物', hex: '#ca8a04', twBg: 'bg-yellow-600' },
+  earthScience: { id: 'earthScience', label: '地学', hex: '#a16207', twBg: 'bg-yellow-700' },
+  japaneseHistory: { id: 'japaneseHistory', label: '日本史', hex: '#c084fc', twBg: 'bg-purple-400' },
+  worldHistory: { id: 'worldHistory', label: '世界史', hex: '#a855f7', twBg: 'bg-purple-500' },
+  geography: { id: 'geography', label: '地理', hex: '#9333ea', twBg: 'bg-purple-600' },
+  civics: { id: 'civics', label: '公共/政経', hex: '#7e22ce', twBg: 'bg-purple-700' },
+  informatics: { id: 'informatics', label: '情報', hex: '#2dd4bf', twBg: 'bg-teal-400' },
+};
+
+// ガチャアイテム定義 (★5: 1%, ★4: 3%, ★3: 6%, ★2: 25%, ★1: 65%)
+const HATS = [
+  { id: 1, name: '赤い三角帽', type: 'cone', color: '#ef4444', rarity: 1 },
+  { id: 2, name: '青い三角帽', type: 'cone', color: '#3b82f6', rarity: 1 },
+  { id: 3, name: '緑の三角帽', type: 'cone', color: '#10b981', rarity: 1 },
+  { id: 4, name: 'オレンジニット', type: 'round', color: '#f97316', rarity: 1 },
+  { id: 5, name: '黒のニット帽', type: 'round', color: '#1f2937', rarity: 1 },
+  { id: 6, name: 'シルクハット', type: 'cylinder', color: '#111827', rarity: 1 },
+  { id: 7, name: '白いシルクハット', type: 'cylinder', color: '#f8fafc', rarity: 1 },
+  { id: 8, name: '麦わら帽子', type: 'straw', color: '#fde047', rarity: 1 },
+  { id: 9, name: '安全ヘルメット', type: 'helmet', color: '#facc15', rarity: 1 },
+  { id: 10, name: 'コック帽', type: 'chef', color: '#ffffff', rarity: 1 },
+  { id: 11, name: '警察の帽子', type: 'police', color: '#1e3a8a', rarity: 1 },
+  { id: 12, name: '海賊の帽子', type: 'pirate', color: '#27272a', rarity: 1 },
+  { id: 13, name: 'テンガロン', type: 'straw_up', color: '#78350f', rarity: 1 },
+  { id: 14, name: '赤ベレー', type: 'beret', color: '#be123c', rarity: 1 },
+  { id: 15, name: '緑ベレー', type: 'beret', color: '#15803d', rarity: 1 },
+  { id: 16, name: '宇宙メット', type: 'space', color: '#e2e8f0', rarity: 2 },
+  { id: 17, name: '忍者の頭巾', type: 'ninja', color: '#0f172a', rarity: 2 },
+  { id: 18, name: 'サンタ帽', type: 'santa', color: '#b91c1c', rarity: 2 },
+  { id: 19, name: 'メイド', type: 'maid', color: '#18181b', rarity: 2 },
+  { id: 20, name: '魔王の角', type: 'demon', color: '#111827', rarity: 3 },
+  { id: 21, name: '勇者の兜', type: 'hero', color: '#94a3b8', rarity: 3 },
+  { id: 22, name: '黄金の王冠', type: 'crown', color: '#fbbf24', rarity: 3 },
+  { id: 23, name: '大魔法使いの帽子', type: 'magic', color: '#4c1d95', rarity: 3 },
+  { id: 25, name: '竜騎士の兜', type: 'dragon', color: '#dc2626', rarity: 4 },
+  { id: 24, name: '銀河の冠', type: 'galaxy', color: '#020617', rarity: 5 },
+];
+
+const CLOTHES = [
+  { id: 1, name: '青の作業着', type: 'normal', color: '#3b82f6', rarity: 1 },
+  { id: 2, name: '赤の作業着', type: 'normal', color: '#ef4444', rarity: 1 },
+  { id: 3, name: '緑の作業着', type: 'normal', color: '#10b981', rarity: 1 },
+  { id: 4, name: '黄の作業着', type: 'normal', color: '#eab308', rarity: 1 },
+  { id: 5, name: '紫の作業着', type: 'normal', color: '#8b5cf6', rarity: 1 },
+  { id: 6, name: '黒のスーツ', type: 'suit', color: '#1f2937', rarity: 1 },
+  { id: 7, name: 'グレーのスーツ', type: 'suit', color: '#4b5563', rarity: 1 },
+  { id: 8, name: '白衣', type: 'coat', color: '#f8fafc', rarity: 1 },
+  { id: 9, name: '囚人服', type: 'stripe', color: '#ffffff', rarity: 1 },
+  { id: 10, name: '銀の鎧', type: 'armor', color: '#94a3b8', rarity: 1 },
+  { id: 11, name: '金の鎧', type: 'armor', color: '#fbbf24', rarity: 1 },
+  { id: 12, name: 'コック服', type: 'suit', color: '#ffffff', rarity: 1 },
+  { id: 13, name: '水色パジャマ', type: 'normal', color: '#7dd3fc', rarity: 1 },
+  { id: 14, name: '迷彩服', type: 'camo', color: '#3f6212', rarity: 1 },
+  { id: 15, name: '宇宙服', type: 'space', color: '#e2e8f0', rarity: 2 },
+  { id: 16, name: '忍び装束', type: 'ninja', color: '#0f172a', rarity: 2 },
+  { id: 17, name: 'サンタ服', type: 'coat', color: '#dc2626', rarity: 2 },
+  { id: 18, name: 'メイド服', type: 'maid', color: '#18181b', rarity: 2 },
+  { id: 19, name: '魔王の鎧', type: 'demon', color: '#111827', rarity: 3 },
+  { id: 20, name: '勇者の鎧', type: 'hero', color: '#e2e8f0', rarity: 3 },
+  { id: 21, name: '王様の服', type: 'king', color: '#b91c1c', rarity: 3 },
+  { id: 22, name: '大魔法使いのローブ', type: 'magic', color: '#4c1d95', rarity: 3 },
+  { id: 24, name: 'ドラゴンウィング', type: 'dragon', color: '#dc2626', rarity: 4 },
+  { id: 23, name: '星雲のローブ', type: 'galaxy', color: '#020617', rarity: 5 },
+];
+
+const WEAPONS = [
+  { id: 1, name: '木のハンマー', type: 'hammer_wood', color: '#78350f', rarity: 1 },
+  { id: 2, name: '鉄のハンマー', type: 'hammer_iron', color: '#94a3b8', rarity: 1 },
+  { id: 3, name: '黄金のハンマー', type: 'hammer_gold', color: '#fbbf24', rarity: 1 },
+  { id: 4, name: '鉄の剣', type: 'sword', color: '#94a3b8', rarity: 1 },
+  { id: 5, name: '木の杖', type: 'wand', color: '#78350f', rarity: 1 },
+  { id: 6, name: 'バトルアックス', type: 'axe', color: '#94a3b8', rarity: 1 },
+  { id: 7, name: 'ピッケル', type: 'pickaxe', color: '#94a3b8', rarity: 1 },
+  { id: 8, name: 'ハリセン', type: 'harisen', color: '#ffffff', rarity: 2 },
+  { id: 9, name: 'クナイ', type: 'kunai', color: '#1f2937', rarity: 2 },
+  { id: 10, name: 'フライパン', type: 'pan', color: '#1f2937', rarity: 2 },
+  { id: 11, name: 'プレゼント袋', type: 'sack', color: '#dc2626', rarity: 2 },
+  { id: 12, name: 'ライトセーバー', type: 'lightsaber', color: '#3b82f6', rarity: 2 },
+  { id: 13, name: '魔王の槍', type: 'spear_demon', color: '#9333ea', rarity: 3 },
+  { id: 14, name: '聖なる剣', type: 'sword_hero', color: '#38bdf8', rarity: 3 },
+  { id: 15, name: '王家の杖', type: 'wand_king', color: '#fbbf24', rarity: 3 },
+  { id: 16, name: '大魔法の杖', type: 'wand_magic', color: '#d946ef', rarity: 3 },
+  { id: 18, name: '炎の大斧', type: 'axe_dragon', color: '#f97316', rarity: 4 },
+  { id: 17, name: 'コズミックブレード', type: 'galaxy', color: '#6366f1', rarity: 5 },
+];
+
+const SHOP_ITEMS = {
+  tree: { title: '木', icon: '🌳', levels: [ { level: 1, cost: 600, name: '満開の桜', desc: '花びらが舞う桜' }, { level: 2, cost: 1200, name: '美しい梅', desc: '枝ぶりが良い梅' } ] },
+  house: { title: '家', icon: '🏠', levels: [ { level: 1, cost: 500, name: '木の家', desc: '窓付きの木の家' }, { level: 2, cost: 2000, name: 'レンガの家', desc: '煙突のある家' } ] },
+  island: { title: '島', icon: '🏝️', levels: [ { level: 1, cost: 300, name: '芝生', desc: '明るい緑の芝生' }, { level: 2, cost: 1000, name: '紅葉', desc: '秋らしい色' }, { level: 3, cost: 2500, name: '雪景色', desc: '真っ白な雪' } ] },
+  bg: { title: '空', icon: '🌤️', levels: [ { level: 1, cost: 800, name: '夕暮れ', desc: '夕暮れの空' }, { level: 2, cost: 1500, name: '夜空', desc: '星と満月が輝く夜' } ] }
+};
+
+const MOCK_WEEKLY_DATA = [
+  { day: '月', height: 12.5 }, { day: '火', height: 15.0 }, { day: '水', height: 8.2 },
+  { day: '木', height: 18.5 }, { day: '金', height: 22.0 }, { day: '土', height: 35.5 },
+];
+
+const DAILY_MISSIONS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, targetHours: i + 1, reward: (i + 1) * 100 }));
+const MILESTONE_MISSIONS = [
+  { id: 'm1', name: 'ギザの大ピラミッド', height: 138, reward: 3000 },
+  { id: 'm2', name: '東京タワー', height: 333, reward: 4000 },
+  { id: 'm3', name: '東京スカイツリー', height: 634, reward: 5000 },
+  { id: 'm4', name: 'ブルジュ・ハリファ', height: 828, reward: 6000 },
+  { id: 'm5', name: '富士山', height: 3776, reward: 7000 },
+];
+
+const HEIGHT_SCALE_FACTOR = 0.3; // 塔のスケール倍率
+
+// --- 安全なローカルストレージ保存用フック ---
+function useStickyState(defaultValue, key) {
+  const [value, setValue] = useState(() => {
+    try {
+      const stickyValue = window.localStorage.getItem(key);
+      if (stickyValue !== null && stickyValue !== "undefined") {
+        const parsed = JSON.parse(stickyValue);
+        if (Array.isArray(defaultValue) && Array.isArray(parsed)) return parsed;
+        if (!Array.isArray(defaultValue) && typeof parsed === typeof defaultValue) return parsed;
+      }
+    } catch (e) {
+      console.error("Failed to parse local storage", e);
+    }
+    return defaultValue;
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+  
+  return [value, setValue];
+}
+
+const getSetBonus = (hatType, clothType, weaponType) => {
+  if (hatType === 'galaxy' && clothType === 'galaxy' && weaponType === 'galaxy') return 'galaxy_set';
+  if (hatType === 'dragon' && clothType === 'dragon' && weaponType === 'axe_dragon') return 'dragon_set';
+  if (hatType === 'demon' && clothType === 'demon' && weaponType === 'spear_demon') return 'demon_set';
+  if (hatType === 'hero' && clothType === 'hero' && weaponType === 'sword_hero') return 'hero_set';
+  if (hatType === 'crown' && clothType === 'king' && weaponType === 'wand_king') return 'king_set';
+  if (hatType === 'magic' && clothType === 'magic' && weaponType === 'wand_magic') return 'magic_set';
+  if (hatType === 'maid' && clothType === 'maid' && weaponType === 'pan') return 'maid_set';
+  if (hatType === 'space' && clothType === 'space' && weaponType === 'lightsaber') return 'space_set';
+  return null;
+};
+
+// --- 3Dタワーコンポーネント ---
+const Tower3DView = ({ 
+  totalHeight, towerSegments, isWorkMode, isActive, subjectColor, 
+  equippedHatId, equippedClothId, equippedWeaponId,
+  houseLevel, islandLevel, bgLevel, treeLevel 
+}) => {
+  const mountRef = useRef(null);
+  const sceneRef = useRef(null);
+  const [isThreeLoaded, setIsThreeLoaded] = useState(false);
+  
+  // アニメーションループ内で参照するための動的ステート
+  const dynamicRefs = useRef({ totalHeight, towerSegments, isWorkMode, isActive, subjectColor });
+
+  const refs = useRef({
+    towerGroup: null, mainGeo: null, segmentMeshes: [], previewTower: null, labelDom: null,
+    dwarfs: [], groundMat: null, clouds: [], ambientLight: null, dirLight: null, nightGroup: null,
+    houses: { tent: null, wood: null, brick: null }, trees: [], particles: null, buildParticles: null, housePos: null,
+    smokeParticles: null
+  });
+  const requestRef = useRef(null);
+
+  // 動的ステートの同期
+  useEffect(() => {
+    dynamicRefs.current = { totalHeight, towerSegments, isWorkMode, isActive, subjectColor };
+    if (refs.current.previewTower) refs.current.previewTower.material.color.set(subjectColor);
+  }, [totalHeight, towerSegments, isWorkMode, isActive, subjectColor]);
+
+  // 初回構築
+  useEffect(() => {
+    let isMounted = true;
+    
+    const initThreeJS = () => {
+      if (!isMounted || !mountRef.current || sceneRef.current) return;
+      const THREE = window.THREE;
+      
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#87CEEB'); 
+      sceneRef.current = scene;
+
+      const camera = new THREE.PerspectiveCamera(45, mountRef.current.clientWidth / mountRef.current.clientHeight, 0.1, 1000);
+      camera.position.set(20, 15, 25); 
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      mountRef.current.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.05; controls.maxPolarAngle = Math.PI / 2 - 0.05; 
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambientLight); refs.current.ambientLight = ambientLight;
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8); dirLight.position.set(15, 25, 15); scene.add(dirLight); refs.current.dirLight = dirLight;
+
+      // 雲
+      for(let i=0; i<6; i++){
+        const cGroup = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true });
+        for(let j=0; j<4; j++){
+          const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 0), mat);
+          mesh.position.set((Math.random()-0.5)*2.5, (Math.random()-0.5)*1.5, (Math.random()-0.5)*2.5);
+          mesh.scale.setScalar(0.6 + Math.random()*0.6); cGroup.add(mesh);
+        }
+        const angle = Math.random() * Math.PI * 2; const radius = 25 + Math.random() * 20; 
+        cGroup.position.set(Math.cos(angle) * radius, 12 + Math.random() * 8, Math.sin(angle) * radius);
+        scene.add(cGroup); refs.current.clouds.push(cGroup);
+      }
+
+      // 夜空
+      const nightGroup = new THREE.Group(); scene.add(nightGroup); refs.current.nightGroup = nightGroup;
+      const starColors = [0xffffff, 0x93c5fd, 0xfde047, 0xfca5a5];
+      starColors.forEach(col => {
+        const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(100 * 3);
+        for(let i=0; i<100; i++) {
+          const theta = Math.random() * Math.PI * 2; const phi = Math.acos(Math.random() * 2 - 1); const r = 80 + Math.random() * 20;
+          starPos[i*3] = r * Math.sin(phi) * Math.cos(theta); starPos[i*3+1] = Math.abs(r * Math.cos(phi)) + 10; starPos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        nightGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: col, size: 0.5 + Math.random()*0.5})));
+      });
+
+      const moonGroup = new THREE.Group();
+      const moonMat = new THREE.MeshStandardMaterial({color: 0xfffbea, emissive: 0xfffbea, emissiveIntensity: 0.2});
+      moonGroup.add(new THREE.Mesh(new THREE.SphereGeometry(12, 32, 32), moonMat));
+      const craterMat = new THREE.MeshStandardMaterial({color: 0xd1d5db, emissive: 0xd1d5db, emissiveIntensity: 0.1});
+      [
+        { phi: 0.3, theta: 0.5, r: 2.5 }, { phi: -0.2, theta: -0.4, r: 1.8 }, { phi: 0.6, theta: -0.2, r: 3.0 }, 
+        { phi: -0.5, theta: 0.6, r: 1.5 }, { phi: 0.1, theta: -0.7, r: 2.0 }, { phi: -0.4, theta: -0.8, r: 1.2 },
+        { phi: 0.8, theta: 0.3, r: 1.0 }, { phi: -0.7, theta: 0.1, r: 1.7 }, { phi: 0.2, theta: 0.9, r: 2.2 }
+      ].forEach(c => {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, 1, 16), craterMat);
+        const R = 12; mesh.position.set(R*Math.cos(c.phi)*Math.sin(c.theta), R*Math.sin(c.phi), R*Math.cos(c.phi)*Math.cos(c.theta));
+        mesh.lookAt(0,0,0); mesh.rotation.x -= Math.PI/2; mesh.position.multiplyScalar(0.96); 
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(c.r, 0.2, 8, 16), moonMat);
+        rim.position.copy(mesh.position); rim.rotation.copy(mesh.rotation); rim.position.multiplyScalar(1.01);
+        moonGroup.add(mesh, rim);
+      });
+      moonGroup.position.set(-50, 40, -80); nightGroup.add(moonGroup); nightGroup.visible = false; 
+
+      // 地面
+      const groundMat = new THREE.MeshStandardMaterial({ color: '#10b981', flatShading: true });
+      const ground = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 1, 32), groundMat); ground.position.y = -0.5; scene.add(ground);
+      refs.current.groundMat = groundMat;
+
+      // 塔本体（複数セグメント）
+      const towerGroup = new THREE.Group(); scene.add(towerGroup);
+      const baseMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', flatShading: true });
+      towerGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3.5, 1.5, 8), baseMat)).children[0].position.y = 0.75;
+      
+      const mainGeo = new THREE.CylinderGeometry(2.8, 2.8, 1, 8);
+      refs.current.mainGeo = mainGeo;
+      refs.current.towerGroup = towerGroup;
+      refs.current.segmentMeshes = [];
+
+      // 建設中エフェクト
+      const buildPGeo = new THREE.BufferGeometry();
+      const buildPPos = new Float32Array(50 * 3);
+      for(let i=0; i<50; i++) { buildPPos[i*3]=0; buildPPos[i*3+1]=0; buildPPos[i*3+2]=0; }
+      buildPGeo.setAttribute('position', new THREE.BufferAttribute(buildPPos, 3));
+      const buildPMat = new THREE.PointsMaterial({color: 0xffffff, size: 0.3, transparent: true, opacity: 0});
+      const buildParticles = new THREE.Points(buildPGeo, buildPMat);
+      scene.add(buildParticles);
+      refs.current.buildParticles = buildParticles;
+
+      // プレビュー塔 (+20m)
+      const previewMat = new THREE.MeshStandardMaterial({color: subjectColor, transparent: true, opacity: 0.3, flatShading: true});
+      const previewTower = new THREE.Mesh(mainGeo, previewMat);
+      towerGroup.add(previewTower); refs.current.previewTower = previewTower;
+
+      // 木
+      const trees = [];
+      [0, Math.PI * 0.7, Math.PI * 1.3].forEach((angle) => {
+        const tGroup = new THREE.Group(); tGroup.position.set(Math.cos(angle) * 11, 0, Math.sin(angle) * 11); scene.add(tGroup); trees.push(tGroup);
+      });
+      refs.current.trees = trees;
+
+      const pCount = 200; const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(pCount * 3);
+      for(let i=0; i<pCount; i++){ pPos[i*3] = -15 + Math.random()*30; pPos[i*3+1] = Math.random()*12; pPos[i*3+2] = -15 + Math.random()*30; }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.3, color: 0xffb7c5, transparent: true, opacity: 0.8 }));
+      scene.add(particles); refs.current.particles = particles;
+
+      // 家
+      const houseGroup = new THREE.Group(); const housePos = new THREE.Vector3(10, 0, -10); 
+      refs.current.housePos = housePos; houseGroup.position.copy(housePos); houseGroup.lookAt(0, 0, 0); scene.add(houseGroup);
+
+      // --- テントのAフレーム化（三角屋根） ---
+      const tentGroup = new THREE.Group();
+      const tentMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', flatShading: true });
+      const darkMat = new THREE.MeshStandardMaterial({ color: '#0f172a' });
+      const poleMat = new THREE.MeshStandardMaterial({ color: '#78350f' });
+
+      const roofL = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 4), tentMat);
+      roofL.position.set(-1.0, 1.5, 0); roofL.rotation.z = Math.PI / 3;
+
+      const roofR = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 4), tentMat);
+      roofR.position.set(1.0, 1.5, 0); roofR.rotation.z = -Math.PI / 3;
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(3, 2.5, 0.1), tentMat);
+      backWall.position.set(0, 1.25, -1.9);
+
+      const inside = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 3.8), darkMat);
+      inside.position.set(0, 1.2, 0);
+
+      const poleF1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), poleMat);
+      poleF1.position.set(-1.1, 1.7, 2.1); poleF1.rotation.z = Math.PI / 3;
+      const poleF2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), poleMat);
+      poleF2.position.set(1.1, 1.7, 2.1); poleF2.rotation.z = -Math.PI / 3;
+
+      const poleB1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), poleMat);
+      poleB1.position.set(-1.1, 1.7, -2.1); poleB1.rotation.z = Math.PI / 3;
+      const poleB2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), poleMat);
+      poleB2.position.set(1.1, 1.7, -2.1); poleB2.rotation.z = -Math.PI / 3;
+
+      const poleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5.0, 8), poleMat);
+      poleTop.position.set(0, 2.9, 0); poleTop.rotation.x = Math.PI / 2;
+
+      tentGroup.add(roofL, roofR, backWall, inside, poleF1, poleF2, poleB1, poleB2, poleTop);
+      houseGroup.add(tentGroup); refs.current.houses.tent = tentGroup;
+
+      const woodHouseGroup = new THREE.Group();
+      const wWall = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshStandardMaterial({ color: '#92400e', flatShading: true })); wWall.position.y = 1.5;
+      const wRoof = new THREE.Mesh(new THREE.ConeGeometry(3.5, 2.5, 4), new THREE.MeshStandardMaterial({ color: '#3f3f46', flatShading: true })); wRoof.position.y = 4.25; wRoof.rotation.y = Math.PI/4;
+      const wDoor2 = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 0.2), new THREE.MeshStandardMaterial({ color: '#1c1917' })); wDoor2.position.set(0, 0.9, 2.05);
+      const wWin = new THREE.MeshStandardMaterial({ color: '#93c5fd' });
+      const wWin1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.2), wWin); wWin1.position.set(-1.2, 1.5, 2.05);
+      const wWin2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.2), wWin); wWin2.position.set(1.2, 1.5, 2.05);
+      woodHouseGroup.add(wWall, wRoof, wDoor2, wWin1, wWin2);
+      houseGroup.add(woodHouseGroup); refs.current.houses.wood = woodHouseGroup;
+
+      const brickHouseGroup = new THREE.Group();
+      const bWall = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 5), new THREE.MeshStandardMaterial({ color: '#7f1d1d', flatShading: true })); bWall.position.y = 2;
+      brickHouseGroup.add(bWall);
+      const brickMat = new THREE.MeshStandardMaterial({ color: '#991b1b', flatShading: true });
+      for(let i=0; i<15; i++) { const brick = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.1), brickMat); brick.position.set((Math.random()-0.5)*4, 0.5+Math.random()*3, 2.5); brickHouseGroup.add(brick); }
+      for(let i=0; i<15; i++) { const brick = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.1), brickMat); brick.position.set((Math.random()-0.5)*4, 0.5+Math.random()*3, -2.5); brickHouseGroup.add(brick); }
+      for(let i=0; i<15; i++) { const brick = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.8), brickMat); brick.position.set(2.5, 0.5+Math.random()*3, (Math.random()-0.5)*4); brickHouseGroup.add(brick); }
+      for(let i=0; i<15; i++) { const brick = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.8), brickMat); brick.position.set(-2.5, 0.5+Math.random()*3, (Math.random()-0.5)*4); brickHouseGroup.add(brick); }
+      const bRoof = new THREE.Mesh(new THREE.ConeGeometry(4.5, 3.5, 4), new THREE.MeshStandardMaterial({ color: '#111827', flatShading: true })); bRoof.position.y = 5.75; bRoof.rotation.y = Math.PI/4;
+      const bDoor = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.2), new THREE.MeshStandardMaterial({ color: '#1c1917' })); bDoor.position.set(0, 1.1, 2.55); 
+      const bWinM = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#fef08a', emissiveIntensity: 0.5 });
+      const bWin1x = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.2), bWinM); bWin1x.position.set(-1.5, 2, 2.55);
+      const bWin2x = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.2), bWinM); bWin2x.position.set(1.5, 2, 2.55);
+      const chimGroup = new THREE.Group();
+      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.5, 0.8), new THREE.MeshStandardMaterial({ color: '#450a0a' })); chim.position.set(1.5, 5.5, -1.5);
+      const chimTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 1.0), new THREE.MeshStandardMaterial({ color: '#111827' })); chimTop.position.set(1.5, 6.8, -1.5);
+      
+      const smokeGeo = new THREE.BufferGeometry(); const smokePos = new Float32Array(20 * 3);
+      for(let i=0; i<20; i++){ smokePos[i*3]=1.5; smokePos[i*3+1]=7; smokePos[i*3+2]=-1.5; }
+      smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+      const smokeMat = new THREE.PointsMaterial({ size: 0.8, color: 0x94a3b8, transparent: true, opacity: 0.5 });
+      const smokeParticles = new THREE.Points(smokeGeo, smokeMat);
+      refs.current.smokeParticles = smokeParticles;
+
+      chimGroup.add(chim, chimTop, smokeParticles);
+      brickHouseGroup.add(bRoof, bDoor, bWin1x, bWin2x, chimGroup);
+      houseGroup.add(brickHouseGroup); refs.current.houses.brick = brickHouseGroup;
+
+      // 小人コンテナ
+      const dwarfGroup = new THREE.Group(); scene.add(dwarfGroup);
+      for (let i = 0; i < 3; i++) {
+        const container = new THREE.Group(); 
+        const animGroup = new THREE.Group();
+        const auraContainer = new THREE.Group(); 
+        const headContainer = new THREE.Group();
+        const bodyContainer = new THREE.Group();
+        const hatContainer = new THREE.Group();
+        const weaponContainer = new THREE.Group();
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: '#fde047', flatShading: true }));
+        head.position.y = 1.4; headContainer.add(head);
+        weaponContainer.position.set(0.6, 0.8, 0); 
+        
+        animGroup.add(auraContainer, bodyContainer, headContainer, hatContainer, weaponContainer);
+        container.add(animGroup);
+        
+        const radius = 4.8; const angle = (i / 3) * Math.PI * 2;
+        const workPos = new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        const homePos = housePos.clone().lerp(new THREE.Vector3(0,0,0), 0.2); 
+        homePos.x += Math.cos(angle) * 1.5; homePos.z += Math.sin(angle) * 1.5;
+
+        container.position.copy(workPos); container.lookAt(0, 0, 0); 
+        
+        dwarfGroup.add(container);
+        refs.current.dwarfs.push({ container, animGroup, auraContainer, bodyContainer, hatContainer, weaponContainer, offset: i * 2, workPos, homePos });
+      }
+
+      const handleResize = () => {
+        if (!mountRef.current) return;
+        camera.aspect = mountRef.current.clientWidth / mountRef.current.clientHeight; camera.updateProjectionMatrix();
+        renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
+      };
+      window.addEventListener('resize', handleResize);
+
+      // --- リソース解放用ヘルパー関数 ---
+      const disposeNode = (node) => {
+        if (node instanceof THREE.Mesh || node instanceof THREE.Points) {
+          if (node.geometry) node.geometry.dispose();
+          if (node.material) {
+            if (Array.isArray(node.material)) node.material.forEach(m => m.dispose());
+            else node.material.dispose();
+          }
+        }
+      };
+      refs.current.clearGroup = (group) => {
+        if (!group) return;
+        while (group.children.length > 0) {
+          const child = group.children[0];
+          child.traverse(disposeNode);
+          group.remove(child);
+        }
+      };
+
+      let time = 0;
+      const animate = () => {
+        if (!isMounted) return;
+        requestRef.current = requestAnimationFrame(animate);
+        time += 0.05;
+        controls.update();
+
+        refs.current.clouds.forEach((c) => {
+          c.rotation.y += 0.002; const s = Math.sin(0.002), co = Math.cos(0.002);
+          const x = c.position.x, z = c.position.z; c.position.x = x * co - z * s; c.position.z = x * s + z * co;
+        });
+
+        // 塔のセグメント（教科ごとの層）の描画更新
+        const segments = dynamicRefs.current.towerSegments || [];
+        const tGroup = refs.current.towerGroup;
+        const segMeshes = refs.current.segmentMeshes;
+        const geo = refs.current.mainGeo;
+
+        while (segMeshes.length < segments.length) {
+          const seg = segments[segMeshes.length];
+          const mat = new THREE.MeshStandardMaterial({ color: seg.color, flatShading: true });
+          const mesh = new THREE.Mesh(geo, mat);
+          tGroup.add(mesh);
+          segMeshes.push(mesh);
+        }
+
+        let currentY = 1.5; 
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          const mesh = segMeshes[i];
+          if (mesh.material.color.getHex() !== new THREE.Color(seg.color).getHex()) {
+            mesh.material.color.set(seg.color);
+          }
+          const scaleY = Math.max(0.001, seg.height * HEIGHT_SCALE_FACTOR);
+          mesh.scale.y = scaleY;
+          mesh.position.y = currentY + scaleY / 2;
+          currentY += scaleY;
+        }
+
+        if (refs.current.particles.visible) {
+          const positions = refs.current.particles.geometry.attributes.position.array;
+          for(let i=1; i<pCount*3; i+=3) {
+            positions[i] -= 0.03; positions[i-1] += Math.sin(time + positions[i]) * 0.02; 
+            if (positions[i] < -2) { positions[i] = 12; positions[i-1] = -15 + Math.random()*30; }
+          }
+          refs.current.particles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (refs.current.smokeParticles && refs.current.smokeParticles.parent.visible) {
+          const sPos = refs.current.smokeParticles.geometry.attributes.position.array;
+          for(let i=1; i<20*3; i+=3) {
+            sPos[i] += 0.05; sPos[i-1] += (Math.random()-0.5)*0.05; sPos[i+1] += (Math.random()-0.5)*0.05;
+            if(sPos[i] > 12) { sPos[i] = 7; sPos[i-1] = 1.5; sPos[i+1] = -1.5; }
+          }
+          refs.current.smokeParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (dynamicRefs.current.isWorkMode && dynamicRefs.current.isActive) {
+          const bPos = refs.current.buildParticles.geometry.attributes.position.array;
+          for(let i=0; i<50; i++) {
+             bPos[i*3+1] -= 0.1; bPos[i*3] += (Math.random()-0.5)*0.1; bPos[i*3+2] += (Math.random()-0.5)*0.1;
+             if (bPos[i*3+1] < currentY) { 
+                bPos[i*3] = (Math.random()-0.5)*5; bPos[i*3+1] = currentY + Math.random()*2; bPos[i*3+2] = (Math.random()-0.5)*5;
+             }
+          }
+          refs.current.buildParticles.geometry.attributes.position.needsUpdate = true;
+          refs.current.buildParticles.material.opacity = 0.6; refs.current.buildParticles.material.color.set(dynamicRefs.current.subjectColor);
+        } else {
+          refs.current.buildParticles.material.opacity = 0;
+        }
+
+        const previewHeightScale = 20 * HEIGHT_SCALE_FACTOR; 
+        if (refs.current.previewTower) {
+          refs.current.previewTower.scale.y = previewHeightScale; 
+          refs.current.previewTower.position.y = currentY + previewHeightScale / 2;
+          refs.current.previewTower.material.color.set(dynamicRefs.current.subjectColor);
+          
+          if (refs.current.labelDom) {
+            const vector = new THREE.Vector3(0, currentY + previewHeightScale, 0);
+            vector.project(camera);
+            const x = (vector.x * 0.5 + 0.5) * mountRef.current.clientWidth;
+            const y = (-(vector.y * 0.5) + 0.5) * mountRef.current.clientHeight;
+            refs.current.labelDom.style.transform = `translate(-50%, -100%) translate(${x}px, ${y-15}px)`;
+            refs.current.labelDom.innerText = `+20m (${(dynamicRefs.current.totalHeight + 20).toFixed(1)}m)`;
+          }
+        }
+
+        scene.traverse((obj) => {
+          if (obj.name === 'dynamicAura') {
+            const type = obj.userData.type;
+            if (type === 'galaxy_set') { obj.children[1].rotation.z += 0.05; obj.children[2].rotation.y -= 0.02; }
+            else if (type === 'dragon_set') { 
+              const fireLines = obj.children.find(c => c.name === 'dragonFireLines');
+              if (fireLines) {
+                fireLines.children.forEach(f => {
+                  f.position.y += f.userData.speed * 2; f.userData.theta += 0.02;
+                  f.position.x = Math.cos(f.userData.theta) * f.userData.r * (1 - f.position.y/8);
+                  f.position.z = Math.sin(f.userData.theta) * f.userData.r * (1 - f.position.y/8);
+                  f.lookAt(0, f.position.y+2, 0);
+                  if (f.position.y > 6) { f.position.y = -1; f.userData.theta = Math.random() * Math.PI * 2; }
+                });
+              }
+              const sparks = obj.children.find(c => c.name === 'dragonSparks');
+              if (sparks) {
+                const pos=sparks.geometry.attributes.position.array; 
+                for(let j=1;j<pos.length;j+=3){
+                  pos[j]+=0.1; pos[j-1] += Math.sin(time*5 + pos[j])*0.02; 
+                  if(pos[j]>5){ pos[j]=0; pos[j-1]=(Math.random()-0.5)*3; pos[j+1]=(Math.random()-0.5)*3; }
+                } 
+                sparks.geometry.attributes.position.needsUpdate=true; 
+              }
+            }
+            else if (type === 'demon_set') { obj.children.forEach((c, i) => { const s = 0.9 + Math.sin(time * 5 + i) * 0.2; c.scale.set(s,s,s); c.rotation.x += 0.05; c.rotation.y += 0.06; }); }
+            else if (type === 'hero_set') { const pos=obj.children[0].geometry.attributes.position.array; for(let j=1;j<pos.length;j+=3){pos[j]+=0.1; if(pos[j]>6)pos[j]=0;} obj.children[0].geometry.attributes.position.needsUpdate=true; }
+            else if (type === 'king_set') { obj.children[0].rotation.z -= 0.02; const pos=obj.children[1].geometry.attributes.position.array; for(let j=1;j<pos.length;j+=3){pos[j]+=0.05; if(pos[j]>5)pos[j]=0;} obj.children[1].geometry.attributes.position.needsUpdate=true; }
+            else if (type === 'magic_set') { obj.children[0].rotation.z += 0.05; obj.children[1].rotation.z -= 0.05; obj.rotation.y -= 0.02; }
+            else if (type === 'galaxy') { obj.rotation.y += 0.05; }
+            else if (type === 'gold') { obj.children[0].rotation.y += 0.02; const pos=obj.children[0].geometry.attributes.position.array; for(let j=1;j<pos.length;j+=3){pos[j]+=0.03; if(pos[j]>2.5)pos[j]=0;} obj.children[0].geometry.attributes.position.needsUpdate=true; }
+            else if (type === 'hero') { const pos=obj.children[0].geometry.attributes.position.array; for(let j=1;j<pos.length;j+=3){pos[j]+=0.05; if(pos[j]>3.5)pos[j]=0;} obj.children[0].geometry.attributes.position.needsUpdate=true; }
+            else if (type === 'dragon') { 
+              obj.children.forEach((c,i)=>{ if(c.type==='Mesh'){ c.position.y+=0.04; if(c.position.y>2.5)c.position.y=0; c.rotation.y+=0.05; } else if(c.type==='Points'){ const pos=c.geometry.attributes.position.array; for(let j=1;j<pos.length;j+=3){pos[j]+=0.05; if(pos[j]>3.5)pos[j]=0;} c.geometry.attributes.position.needsUpdate=true; } }); 
+            }
+            else if (type === 'demon') { obj.children.forEach((c, i) => { if(c.type === 'Mesh') { const s = 0.9 + Math.sin(time * 3 + i) * 0.15; c.scale.set(s,s,s); c.rotation.x += 0.03; c.rotation.y += 0.04; } else if(c.type === 'Points') { c.rotation.y -= 0.02; } }); }
+            else if (type === 'magic') { obj.children.forEach((c, i) => { if(c.type === 'Mesh' && c.geometry.type !== 'TorusGeometry') { c.position.y += 0.02; if(c.position.y > 2) c.position.y = 0.5; c.rotation.x += 0.1;} }); obj.rotation.y -= 0.03; }
+          }
+        });
+
+        refs.current.dwarfs.forEach(d => {
+          const wings = d.bodyContainer.children[0]?.children.find(c => c.name === 'dragonWings');
+          if (wings && wings.children.length >= 2) {
+             wings.children[0].rotation.z = Math.sin(time * 8 + d.offset) * 0.3; 
+             wings.children[1].rotation.z = -Math.sin(time * 8 + d.offset) * 0.3; 
+          }
+
+          const targetPos = dynamicRefs.current.isWorkMode ? d.workPos : d.homePos;
+          const dist = d.container.position.distanceTo(targetPos);
+
+          if (dist > 0.1) {
+            d.container.position.lerp(targetPos, 0.05);
+            const lookTarget = targetPos.clone(); lookTarget.y = d.container.position.y;
+            d.container.lookAt(lookTarget);
+            d.animGroup.position.y = Math.abs(Math.sin(time * 15 + d.offset)) * 0.5; 
+            d.animGroup.rotation.x = 0; d.weaponContainer.rotation.x = -Math.PI / 4; 
+            d.container.visible = true;
+          } else {
+            d.container.position.copy(targetPos);
+            if (!dynamicRefs.current.isWorkMode) {
+              d.container.visible = false; 
+            } else {
+              d.container.visible = true; d.container.lookAt(0, 0, 0); 
+              if (dynamicRefs.current.isActive) {
+                d.animGroup.position.y = Math.abs(Math.sin(time * 2 + d.offset)) * 1.2;
+                d.weaponContainer.rotation.x = Math.sin(time * 6 + d.offset) * 1.0 - 0.2;
+              } else {
+                d.animGroup.position.y = 0; d.weaponContainer.rotation.x = -Math.PI / 4; 
+              }
+            }
+          }
+        });
+
+        renderer.render(scene, camera);
+      };
+      animate();
+      setIsThreeLoaded(true);
+
+      return () => { window.removeEventListener('resize', handleResize); mountRef.current?.removeChild(renderer.domElement); };
+    };
+
+    if (window.THREE && window.THREE.OrbitControls) initThreeJS();
+    else {
+      const script = document.createElement('script'); script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+      script.onload = () => {
+        const orbitScript = document.createElement('script'); orbitScript.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js';
+        orbitScript.onload = initThreeJS; document.head.appendChild(orbitScript);
+      }; document.head.appendChild(script);
+    }
+    return () => { isMounted = false; if (requestRef.current) cancelAnimationFrame(requestRef.current); };
+  }, []); 
+
+  // --- 装備や環境の更新 ---
+  useEffect(() => {
+    if (window.THREE && sceneRef.current && isThreeLoaded) {
+      const THREE = window.THREE;
+      
+      const addAura = (meshGroup, rarity, type, setBonus) => {
+        const auraGroup = new THREE.Group(); auraGroup.name = 'dynamicAura';
+        if (setBonus === 'galaxy_set') {
+          const bh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 32), new THREE.MeshBasicMaterial({color: '#000000'})); bh.position.y = 1.0; auraGroup.add(bh);
+          const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.1, 16, 64), new THREE.MeshBasicMaterial({color:'#6366f1'})); ring1.rotation.x = Math.PI/2; ring1.position.y = 1.0; auraGroup.add(ring1);
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(300*3);
+          for(let i=0; i<300; i++){ const t = i * 0.1; const r = 1.5 + t * 0.05; pos[i*3] = Math.cos(t)*r; pos[i*3+1] = (Math.random()-0.5)*4; pos[i*3+2] = Math.sin(t)*r; }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const p = new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#818cf8', size:0.2, transparent:true, opacity:0.8})); p.position.y = 1.0; auraGroup.add(p);
+          auraGroup.userData = { type: 'galaxy_set' };
+        } else if (setBonus === 'dragon_set') {
+          auraGroup.position.y = 0; 
+          const fireLines = new THREE.Group(); fireLines.name = 'dragonFireLines';
+          for(let i=0; i<30; i++) {
+            const m = new THREE.Mesh(
+              new THREE.ConeGeometry(0.08 + Math.random()*0.05, 4 + Math.random()*3, 5), 
+              new THREE.MeshStandardMaterial({color: i%3===0?'#fef08a':(i%2===0?'#f97316':'#ef4444'), transparent:true, opacity:0.4, emissive: i%3===0?'#eab308':'#ea580c', emissiveIntensity: 1.5, depthWrite: false})
+            );
+            const r = 0.5 + Math.random() * 2.0; const theta = Math.random() * Math.PI * 2;
+            m.position.set(Math.cos(theta)*r, Math.random()*2, Math.sin(theta)*r);
+            m.userData = { theta, r, speed: 0.05 + Math.random()*0.1 };
+            fireLines.add(m);
+          }
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(200*3);
+          for(let i=0; i<200; i++){ pos[i*3]=(Math.random()-0.5)*4; pos[i*3+1]=Math.random()*5; pos[i*3+2]=(Math.random()-0.5)*4; }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#fbbf24', size:0.15, transparent:true, opacity:0.7})); sparks.name = 'dragonSparks';
+          auraGroup.add(fireLines, sparks); auraGroup.userData = { type: 'dragon_set' };
+        } else if (setBonus === 'demon_set') {
+          auraGroup.position.y = 1.5; 
+          for(let i=0; i<12; i++) {
+            const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5 + i*0.2, 1), new THREE.MeshStandardMaterial({color: i%2===0?'#7e22ce':'#000000', transparent:true, opacity:0.4, emissive: i%2===0?'#6b21a8':'#000000', wireframe: i%2===0}));
+            m.rotation.set(Math.random(), Math.random(), Math.random()); auraGroup.add(m);
+          }
+          auraGroup.userData = { type: 'demon_set' };
+        } else if (setBonus === 'hero_set') {
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(200*3);
+          for(let i=0; i<200; i++){ pos[i*3]=(Math.random()-0.5)*3; pos[i*3+1]=Math.random()*6; pos[i*3+2]=(Math.random()-0.5)*3; }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#38bdf8', size:0.25})));
+          const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 8, 32), new THREE.MeshStandardMaterial({color:'#bae6fd', transparent:true, opacity:0.2, side:THREE.DoubleSide, emissive:'#bae6fd'}));
+          cylinder.position.y = 4; auraGroup.add(cylinder); auraGroup.userData = { type: 'hero_set' };
+        } else if (setBonus === 'king_set') {
+          const ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.2, 8, 64), new THREE.MeshStandardMaterial({color:'#fbbf24', emissive:'#fbbf24'})); ring1.rotation.x = Math.PI/2; ring1.position.y = 0.2; auraGroup.add(ring1);
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(150*3);
+          for(let i=0; i<150; i++){ pos[i*3]=(Math.random()-0.5)*4; pos[i*3+1]=Math.random()*5; pos[i*3+2]=(Math.random()-0.5)*4; }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#fde047', size:0.3})));
+          auraGroup.userData = { type: 'king_set' };
+        } else if (setBonus === 'magic_set') {
+          const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.1, 4, 32), new THREE.MeshStandardMaterial({color:'#d946ef', emissive:'#d946ef'})); ring1.rotation.x = Math.PI/2; ring1.position.y = 0.1; auraGroup.add(ring1);
+          const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.1, 3, 32), new THREE.MeshStandardMaterial({color:'#3b82f6', emissive:'#3b82f6'})); ring2.rotation.x = Math.PI/2; ring2.position.y = 0.2; auraGroup.add(ring2);
+          const colors = ['#f43f5e', '#3b82f6', '#10b981', '#eab308', '#a855f7'];
+          colors.forEach((c, idx) => {
+            for(let i=0; i<4; i++){
+              const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2,0), new THREE.MeshStandardMaterial({color:c, emissive:c}));
+              m.position.set(Math.cos(idx)*2.5, 0.5+idx*0.5+i, Math.sin(idx)*2.5); auraGroup.add(m);
+            }
+          });
+          auraGroup.userData = { type: 'magic_set' };
+        }
+        else if (rarity === 5) {
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(150*3);
+          for(let i=0; i<150; i++){ 
+            const t = i * 0.1; const r = 0.5 + t * 0.1; pos[i*3] = Math.cos(t)*r; pos[i*3+1] = t*0.1; pos[i*3+2] = Math.sin(t)*r;
+          }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const p = new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#6366f1', size:0.2, transparent:true, opacity:0.6}));
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.05, 8, 32), new THREE.MeshStandardMaterial({color:'#38bdf8', emissive:'#38bdf8', transparent:true, opacity:0.3}));
+          ring.rotation.x = Math.PI/2; auraGroup.add(p, ring); auraGroup.userData = { type: 'galaxy' };
+        } else if (rarity === 4) {
+          for(let i=0; i<6; i++) {
+            const m = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2, 4), new THREE.MeshStandardMaterial({color:'#f97316', transparent:true, opacity:0.2, emissive: '#ea580c'}));
+            m.position.set((Math.random()-0.5)*1.5, Math.random()*2, (Math.random()-0.5)*1.5); auraGroup.add(m);
+          }
+          const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(50*3);
+          for(let i=0; i<50; i++){ pos[i*3]=(Math.random()-0.5)*2.5; pos[i*3+1]=Math.random()*3; pos[i*3+2]=(Math.random()-0.5)*2.5; }
+          pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#fbbf24', size:0.2, transparent:true, opacity: 0.5})));
+          auraGroup.userData = { type: 'dragon' };
+        } else if (rarity === 3) {
+          if (type.includes('king') || type.includes('crown')) {
+            const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(50*3);
+            for(let i=0; i<50; i++){ pos[i*3]=(Math.random()-0.5)*2.5; pos[i*3+1]=Math.random()*2.5; pos[i*3+2]=(Math.random()-0.5)*2.5; }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#fbbf24', size:0.2, transparent:true, opacity:0.6})));
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.1, 4, 32), new THREE.MeshStandardMaterial({color:'#fde047', emissive:'#fde047', transparent:true, opacity:0.5}));
+            ring.rotation.x = Math.PI/2; ring.position.y = 0.1; auraGroup.add(ring); auraGroup.userData = { type: 'gold' };
+          } else if (type.includes('hero')) {
+             const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(50*3);
+             for(let i=0; i<50; i++){ pos[i*3]=(Math.random()-0.5)*2.0; pos[i*3+1]=Math.random()*3.5; pos[i*3+2]=(Math.random()-0.5)*2.0; }
+             pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+             auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#38bdf8', size:0.2, transparent:true, opacity:0.6})));
+             const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3, 16), new THREE.MeshStandardMaterial({color:'#bae6fd', transparent:true, opacity:0.1, side:THREE.DoubleSide}));
+             cylinder.position.y = 1.5; auraGroup.add(cylinder); auraGroup.userData = { type: 'hero' };
+          } else if (type.includes('demon')) {
+            auraGroup.position.y = 1.5; 
+            for(let i=0; i<4; i++) {
+              const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0 + i*0.2, 1), new THREE.MeshStandardMaterial({color: i%2===0?'#9333ea':'#111827', transparent:true, opacity:0.3, emissive: i%2===0?'#6b21a8':'#000000', wireframe: i%2===0}));
+              m.rotation.set(Math.random(), Math.random(), Math.random()); auraGroup.add(m);
+            }
+            const pGeo = new THREE.BufferGeometry(); const pos = new Float32Array(50*3);
+            for(let i=0; i<50; i++){ pos[i*3]=(Math.random()-0.5)*3; pos[i*3+1]=(Math.random()-0.5)*3; pos[i*3+2]=(Math.random()-0.5)*3; }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            auraGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({color:'#c084fc', size:0.2, transparent:true, opacity:0.5})));
+            auraGroup.userData = { type: 'demon' };
+          } else if (type.includes('magic') || type.includes('witch')) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.1, 4, 32), new THREE.MeshStandardMaterial({color:'#d946ef', emissive:'#d946ef', transparent:true, opacity:0.5}));
+            ring.rotation.x = Math.PI/2; ring.position.y = 0.1; auraGroup.add(ring);
+            const colors = ['#f43f5e', '#3b82f6', '#10b981', '#eab308'];
+            colors.forEach((c, idx) => {
+              const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2,0), new THREE.MeshStandardMaterial({color:c, emissive:c, transparent:true, opacity:0.7}));
+              m.position.set(Math.cos(idx)*1.5, 0.5+idx*0.4, Math.sin(idx)*1.5); auraGroup.add(m);
+            });
+            auraGroup.userData = { type: 'magic' };
+          }
+        }
+        meshGroup.add(auraGroup);
+      };
+
+      const hatItem = HATS.find(h => h.id === Number(equippedHatId)) || HATS[0]; 
+      const clothItem = CLOTHES.find(c => c.id === Number(equippedClothId)) || CLOTHES[0]; 
+      const weaponItem = WEAPONS.find(w => w.id === Number(equippedWeaponId)) || WEAPONS[0];
+      
+      const maxRarity = Math.max(hatItem.rarity, clothItem.rarity, weaponItem.rarity);
+      let theme = 'normal';
+      if(maxRarity >= 2) { const items = [hatItem, clothItem, weaponItem].filter(i => i.rarity === maxRarity); theme = items[0].type; }
+      const setBonus = getSetBonus(hatItem.type, clothItem.type, weaponItem.type);
+
+      refs.current.dwarfs.forEach(d => {
+        const existingAura = d.animGroup.children.find(c => c.name === 'dynamicAura');
+        if(existingAura) { refs.current.clearGroup(existingAura); d.animGroup.remove(existingAura); }
+        addAura(d.animGroup, maxRarity, theme, setBonus);
+
+        // --- 帽子 ---
+        refs.current.clearGroup(d.hatContainer);
+        const hMat = new THREE.MeshStandardMaterial({ color: hatItem.color, flatShading: true });
+        let hMesh = new THREE.Group();
+        if (hatItem.type === 'cone' || hatItem.type === 'santa') {
+          const c = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.5, 6), hMat); c.position.y = 0.75; hMesh.add(c);
+          if(hatItem.type==='santa'){
+             const pom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3,0), new THREE.MeshStandardMaterial({color:'#fff'})); pom.position.set(0, 1.5, 0); 
+             const brim = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.15, 8, 16), new THREE.MeshStandardMaterial({color:'#fff'})); brim.rotation.x=Math.PI/2; brim.position.y=0.1;
+             hMesh.add(pom, brim);
+          }
+        } else if (['round', 'helmet', 'beret'].includes(hatItem.type)) {
+          const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), hMat); r.position.y = 0.3; hMesh.add(r);
+        } else if (hatItem.type === 'witch' || hatItem.type === 'magic') {
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.05, 32), hMat);
+          const top1 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.8, 32), hMat); top1.position.y = 0.4;
+          const top2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.5, 0.8, 32), hMat); top2.position.set(0.1, 1.1, 0); top2.rotation.z = -0.2;
+          const top3 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 32), hMat); top3.position.set(0.4, 1.7, 0); top3.rotation.z = -0.5;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.71, 0.71, 0.2, 32), new THREE.MeshStandardMaterial({color: hatItem.type==='magic'?'#fbbf24':'#111'})); band.position.y = 0.1;
+          hMesh.add(brim, top1, top2, top3, band);
+        } else if (['cylinder', 'police'].includes(hatItem.type)) {
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.1, 16), new THREE.MeshStandardMaterial({color:'#111'}));
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.2, 16), hMat); top.position.y = 0.6;
+          hMesh.add(brim, top);
+        } else if (hatItem.type.startsWith('straw')) {
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 16), hMat);
+          if (hatItem.type === 'straw_up') { brim.rotation.x = -0.3; brim.position.z = -0.2; }
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.6, 16), hMat); top.position.y = 0.3;
+          const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.15, 16), new THREE.MeshStandardMaterial({color:'#ef4444'})); ribbon.position.y = 0.1;
+          hMesh.add(brim, top, ribbon);
+        } else if (hatItem.type === 'crown') {
+          const base = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.15, 16, 32), hMat); base.rotation.x = Math.PI/2; base.position.y = 0.1; hMesh.add(base);
+          for(let i=0; i<8; i++) {
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.8, 4), hMat); spike.position.set(Math.cos(i*Math.PI/4)*0.6, 0.5, Math.sin(i*Math.PI/4)*0.6);
+            const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshStandardMaterial({color: i%2===0?'#ef4444':'#3b82f6'})); jewel.position.set(Math.cos(i*Math.PI/4)*0.6, 0.9, Math.sin(i*Math.PI/4)*0.6);
+            hMesh.add(spike, jewel);
+          }
+        } else if (hatItem.type === 'galaxy') {
+          hMat.emissive.setHex(0x1e1b4b);
+          const base = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.2, 16, 32), hMat); base.rotation.x = Math.PI/2; base.position.y = 0.1; hMesh.add(base);
+          const core = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), new THREE.MeshStandardMaterial({color:'#6366f1', emissive:'#6366f1'})); core.position.y = 0.6; hMesh.add(core);
+          for(let i=0; i<3; i++) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8+i*0.3, 0.02, 4, 32), new THREE.MeshStandardMaterial({color:'#38bdf8', emissive:'#38bdf8'}));
+            ring.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0); ring.position.y = 0.6; hMesh.add(ring);
+          }
+        } else if (hatItem.type === 'dragon') {
+          const hMatDragon = new THREE.MeshStandardMaterial({color:'#dc2626', metalness:0.6, roughness:0.4});
+          const hornMat = new THREE.MeshStandardMaterial({color:'#fbbf24'});
+          const toothMat = new THREE.MeshStandardMaterial({color:'#f8fafc'});
+
+          const base = new THREE.Mesh(new THREE.SphereGeometry(0.7, 32, 16, 0, Math.PI*2, 0, Math.PI/1.5), hMatDragon); 
+          base.position.y = 0.4;
+          const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 0.8, 16), hMatDragon);
+          snout.rotation.x = Math.PI / 2; snout.position.set(0, 0.2, 0.6);
+          
+          const t1 = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), toothMat); t1.position.set(0.2, 0, 0.9); t1.rotation.x = Math.PI;
+          const t2 = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), toothMat); t2.position.set(-0.2, 0, 0.9); t2.rotation.x = Math.PI;
+          const t3 = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), toothMat); t3.position.set(0.35, 0.1, 0.7); t3.rotation.x = Math.PI;
+          const t4 = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), toothMat); t4.position.set(-0.35, 0.1, 0.7); t4.rotation.x = Math.PI;
+
+          const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.2, 16), hornMat); 
+          horn1.position.set(0.4, 0.9, -0.2); horn1.rotation.x = -Math.PI/6; horn1.rotation.z = -0.2;
+          const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.2, 16), hornMat); 
+          horn2.position.set(-0.4, 0.9, -0.2); horn2.rotation.x = -Math.PI/6; horn2.rotation.z = 0.2;
+          
+          const scales = new THREE.Group();
+          for(let i=0; i<5; i++){ 
+            const scale = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 8), hornMat); 
+            scale.position.set(0, 0.9 - i*0.15, -0.2 - i*0.15); scale.rotation.x = -Math.PI/3; scales.add(scale); 
+          }
+          hMesh.add(base, snout, t1, t2, t3, t4, horn1, horn2, scales);
+        } else if (hatItem.type === 'demon') {
+          const hMatDemon = new THREE.MeshStandardMaterial({color:'#111827', emissive:'#3b0764'}); 
+          const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65,1), hMatDemon); base.position.y=0.3;
+          const hornMat = new THREE.MeshStandardMaterial({color:'#9333ea', emissive:'#6b21a8'});
+          const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.2, 8), hornMat); horn1.position.set(0.5,0.8,0); horn1.rotation.z = -0.5;
+          const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.2, 8), hornMat); horn2.position.set(-0.5,0.8,0); horn2.rotation.z = 0.5;
+          hMesh.add(base, horn1, horn2);
+        } else if (hatItem.type === 'hero') {
+          const hMatHero = new THREE.MeshStandardMaterial({color:'#94a3b8', metalness: 0.8, roughness: 0.2});
+          const goldTrim = new THREE.MeshStandardMaterial({color:'#fbbf24', metalness: 0.9, roughness: 0.1});
+          hMesh.scale.set(0.85, 0.85, 0.85); hMesh.position.y = 0.1; 
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.8, 32), hMatHero); base.position.y=0.4;
+          const top = new THREE.Mesh(new THREE.SphereGeometry(0.65, 32, 16, 0, Math.PI*2, 0, Math.PI/2), hMatHero); top.position.y=0.8;
+          const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.4, 32, 1, false, -Math.PI/2, Math.PI), new THREE.MeshStandardMaterial({color:'#cbd5e1', metalness:0.9, roughness:0.1})); visor.position.set(0, 0.4, 0);
+          const visorTrim = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.05, 8, 32, Math.PI), goldTrim); visorTrim.position.set(0, 0.6, 0); visorTrim.rotation.x = Math.PI/2;
+          const crestBase = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.8, 0.9), goldTrim); crestBase.position.set(0, 0.9, 0.3);
+          const wing1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.8, 8), new THREE.MeshStandardMaterial({color:'#fff'})); wing1.position.set(0.8, 0.8, -0.2); wing1.rotation.z = -0.6; wing1.rotation.x = -0.3;
+          const wing2 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.8, 8), new THREE.MeshStandardMaterial({color:'#fff'})); wing2.position.set(-0.8, 0.8, -0.2); wing2.rotation.z = 0.6; wing2.rotation.x = -0.3;
+          hMesh.add(base, top, visor, visorTrim, crestBase, wing1, wing2);
+        } else if (hatItem.type === 'ninja') {
+          const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 2), hMat); c.position.y = -0.2; 
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 4), hMat); tail.position.set(0, -0.2, -0.6); tail.rotation.x = -1.0;
+          hMesh.add(c, tail);
+        } else if (hatItem.type === 'space') {
+          const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.1, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false });
+          const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 32), glassMat); helmet.position.y = 0;
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.1, 16, 32), new THREE.MeshStandardMaterial({color: '#e2e8f0'}));
+          ring.rotation.x = Math.PI / 2; ring.position.y = -0.6;
+          hMesh.add(helmet, ring);
+        } else if (hatItem.type === 'maid') {
+          const hairMat = new THREE.MeshStandardMaterial({color: '#111827'});
+          const hair = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16, 0, Math.PI * 2, 0, Math.PI / 1.5), hairMat); hair.position.y = 0.3;
+          const sideHair1 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 16), hairMat); sideHair1.position.set(0.6, 0, 0.2); sideHair1.rotation.z = 0.2;
+          const sideHair2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 16), hairMat); sideHair2.position.set(-0.6, 0, 0.2); sideHair2.rotation.z = -0.2;
+          const ear1 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 4), hairMat); ear1.position.set(0.4, 0.8, 0); ear1.rotation.z = -0.3;
+          const ear2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 4), hairMat); ear2.position.set(-0.4, 0.8, 0); ear2.rotation.z = 0.3;
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.05, 8, 16, Math.PI), new THREE.MeshStandardMaterial({color:'#fff'})); band.rotation.x = Math.PI/2; band.position.y = 0.4;
+          const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.2, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({color:'#111827'})); frill.rotation.x = Math.PI/2; frill.position.set(0, 0.45, -0.1);
+          hMesh.add(hair, sideHair1, sideHair2, ear1, ear2, band, frill);
+        } else {
+          const c = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.2, 4), hMat); c.position.y = 0.6; hMesh.add(c);
+        }
+        hMesh.position.y = 1.7; d.hatContainer.add(hMesh);
+
+        // --- 服 ---
+        refs.current.clearGroup(d.bodyContainer);
+        const bMat = new THREE.MeshStandardMaterial({ color: clothItem.color, flatShading: true });
+        if(clothItem.type === 'galaxy') bMat.emissive.setHex(0x1e1b4b);
+
+        let bMesh = new THREE.Group();
+        if (['normal', 'stripe', 'ninja', 'camo'].includes(clothItem.type)) {
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.7), bMat); torso.position.y = 0.55;
+          const belt = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.15, 0.75), new THREE.MeshStandardMaterial({color: '#111'})); belt.position.y = 0.3;
+          bMesh.add(torso, belt);
+          if (clothItem.type === 'stripe') {
+            const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 0.72), new THREE.MeshStandardMaterial({color: '#1f2937'})); s1.position.y = 0.8;
+            const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 0.72), new THREE.MeshStandardMaterial({color: '#1f2937'})); s2.position.y = 0.4;
+            bMesh.add(s1, s2);
+          }
+        } else if (['coat', 'suit'].includes(clothItem.type)) {
+          const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 1.2, 16), bMat); coat.position.y = 0.6;
+          if(clothItem.type === 'suit') {
+             const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), new THREE.MeshStandardMaterial({color:'#ef4444'})); tie.position.set(0, 0.8, 0.32); bMesh.add(tie);
+          }
+          bMesh.add(coat);
+        } else if (clothItem.type === 'magic') {
+          const coatMat = new THREE.MeshStandardMaterial({color: clothItem.color, flatShading: false});
+          const trimMat = new THREE.MeshStandardMaterial({color: '#fbbf24'}); 
+          
+          const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.8, 1.2, 32), coatMat); coat.position.y = 0.6;
+          const coatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.05, 16, 32), trimMat); coatTrim.rotation.x = Math.PI/2; coatTrim.position.y = 0;
+          
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 0.3, 32, 1, true), coatMat); collar.position.y = 1.1;
+          const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 16, 32), trimMat); collarTrim.rotation.x = Math.PI/2; collarTrim.position.y = 0.95;
+          
+          const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.9, 1.0, 32, 1, false, Math.PI/2, Math.PI), coatMat); cape.position.y = 0.7;
+          bMesh.add(coat, coatTrim, collar, collarTrim, cape);
+        } else if (clothItem.type === 'santa') {
+          const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.65, 1.2, 16), bMat); coat.position.y = 0.6;
+          const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.2, 16), new THREE.MeshStandardMaterial({color:'#111'})); belt.position.y = 0.5;
+          const fur1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 16), new THREE.MeshStandardMaterial({color:'#fff'})); fur1.position.y = 1.1;
+          const fur2 = new THREE.Mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.2, 16), new THREE.MeshStandardMaterial({color:'#fff'})); fur2.position.y = 0.1;
+          bMesh.add(coat, belt, fur1, fur2);
+        } else if (clothItem.type === 'maid') {
+          const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.8, 1.2, 16), bMat); dress.position.y = 0.6;
+          const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.82, 0.8, 16, 1, false, -Math.PI/2, Math.PI), new THREE.MeshStandardMaterial({color:'#fff'})); apron.position.y = 0.4;
+          const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.2), new THREE.MeshStandardMaterial({color:'#fff'})); ribbon.position.set(0, 0.8, -0.35);
+          bMesh.add(dress, apron, ribbon);
+        } else if (clothItem.type === 'king') {
+          const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.65, 1.2, 16), bMat); coat.position.y = 0.6;
+          const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.9, 1.3, 16, 1, false, Math.PI/2, Math.PI), new THREE.MeshStandardMaterial({color:'#b91c1c'})); cape.position.y = 0.6;
+          const fur = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.15, 16, 32), new THREE.MeshStandardMaterial({color:'#fff'})); fur.rotation.x = Math.PI/2; fur.position.y = 1.1;
+          bMesh.add(coat, cape, fur);
+        } else if (clothItem.type === 'galaxy') {
+          const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.8, 1.2, 32), bMat); robe.position.y = 0.6;
+          const layer2 = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 0.8, 32), new THREE.MeshStandardMaterial({color:'#3b0764', transparent:true, opacity:0.8})); layer2.position.y = 0.8;
+          bMesh.add(robe, layer2);
+        } else if (clothItem.type === 'dragon') {
+          const bMatDragon = new THREE.MeshStandardMaterial({color: '#dc2626', metalness: 0.5, roughness: 0.5});
+          const chest = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 0.9), bMatDragon); chest.position.y = 0.6;
+          
+          const boneMat = new THREE.MeshStandardMaterial({color: '#7f1d1d'}); 
+          const membraneMat = new THREE.MeshStandardMaterial({color: '#ea580c', transparent: true, opacity: 0.8, side: THREE.DoubleSide}); 
+
+          const wings = new THREE.Group(); wings.name = 'dragonWings';
+          const createWing = (isRight) => {
+            const wing = new THREE.Group(); const sign = isRight ? 1 : -1;
+            const bone1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 1.5, 8), boneMat); bone1.position.set(0.7*sign, 0.5, 0); bone1.rotation.z = -Math.PI/4*sign;
+            const bone2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.01, 1.3, 8), boneMat); bone2.position.set(0.6*sign, 0, 0); bone2.rotation.z = -Math.PI/2*sign;
+            const bone3 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.01, 1.0, 8), boneMat); bone3.position.set(0.4*sign, -0.4, 0); bone3.rotation.z = -Math.PI/1.5*sign;
+            const mem1 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.6, 1.4, 3), membraneMat); mem1.position.set(0.6*sign, 0.25, 0); mem1.rotation.z = -Math.PI/3*sign; mem1.scale.z = 0.05;
+            const mem2 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.5, 1.1, 3), membraneMat); mem2.position.set(0.5*sign, -0.2, 0); mem2.rotation.z = -Math.PI/1.7*sign; mem2.scale.z = 0.05;
+            wing.add(bone1, bone2, bone3, mem1, mem2); return wing;
+          };
+
+          const rw = createWing(true); rw.position.set(0.5, 0.8, -0.5); rw.rotation.y = -Math.PI/6;
+          const lw = createWing(false); lw.position.set(-0.5, 0.8, -0.5); lw.rotation.y = Math.PI/6;
+          wings.add(rw, lw);
+          bMesh.add(chest, wings);
+        } else if (clothItem.type === 'hero') {
+          const bMatHero = new THREE.MeshStandardMaterial({color: '#1e3a8a', flatShading: true});
+          const armorMat = new THREE.MeshStandardMaterial({color: '#e2e8f0', metalness: 0.8, roughness: 0.2});
+          const goldTrim = new THREE.MeshStandardMaterial({color: '#fbbf24', metalness: 0.9, roughness: 0.1});
+          
+          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.4, 0.6, 16), armorMat); chest.position.y = 0.8;
+          const chestTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 0.1, 16), goldTrim); chestTrim.position.y = 0.8;
+          
+          const abs = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.3, 16), bMatHero); abs.position.y = 0.4;
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.6, 0.4, 16, 1, true), armorMat); skirt.position.y = 0.1;
+          const skirtTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 16, 1, true), goldTrim); skirtTrim.position.y = -0.1;
+
+          const shoulder1 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16, 0, Math.PI), armorMat); shoulder1.position.set(0.5, 1.0, 0);
+          const shoulderTrim1 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.05, 8, 16, Math.PI), goldTrim); shoulderTrim1.position.set(0.5, 1.0, 0);
+          
+          const shoulder2 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16, 0, Math.PI), armorMat); shoulder2.position.set(-0.5, 1.0, 0);
+          const shoulderTrim2 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.05, 8, 16, Math.PI), goldTrim); shoulderTrim2.position.set(-0.5, 1.0, 0);
+
+          const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.2, 1.5, 16, 1, false, Math.PI/2, Math.PI), new THREE.MeshStandardMaterial({color:'#ffffff', side: THREE.DoubleSide})); cape.position.set(0, 0.6, -0.1);
+
+          bMesh.add(chest, chestTrim, abs, skirt, skirtTrim, shoulder1, shoulderTrim1, shoulder2, shoulderTrim2, cape);
+        } else if (clothItem.type === 'demon') {
+          const bMatArmor = new THREE.MeshStandardMaterial({color: '#111827'});
+          const chest = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 0.9), bMatArmor); chest.position.y = 0.6;
+          const core = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 1.0), new THREE.MeshStandardMaterial({color: '#a855f7', emissive: '#9333ea'})); core.position.y = 0.6;
+          const shoulder1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), bMatArmor); shoulder1.position.set(0.6, 1.0, 0);
+          const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 4), new THREE.MeshStandardMaterial({color:'#9333ea'})); spike1.position.set(0.7, 1.3, 0); spike1.rotation.z = -0.5;
+          const shoulder2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), bMatArmor); shoulder2.position.set(-0.6, 1.0, 0);
+          const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 4), new THREE.MeshStandardMaterial({color:'#9333ea'})); spike2.position.set(-0.7, 1.3, 0); spike2.rotation.z = 0.5;
+          const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.0, 1.4, 16, 1, false, Math.PI/2, Math.PI), new THREE.MeshStandardMaterial({color:'#3b0764'})); cape.position.y = 0.6; 
+          bMesh.add(chest, core, shoulder1, spike1, shoulder2, spike2, cape);
+        } else if (clothItem.type === 'armor') {
+          const chest = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 0.9), bMat); chest.position.y = 0.6;
+          const shoulder1 = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16, 0, Math.PI), bMat); shoulder1.position.set(0.6, 1.0, 0);
+          const shoulder2 = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16, 0, Math.PI), bMat); shoulder2.position.set(-0.6, 1.0, 0);
+          bMesh.add(chest, shoulder1, shoulder2);
+        } else if (clothItem.type === 'space') {
+          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 1.1, 16), bMat); chest.position.y = 0.6;
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.2), new THREE.MeshStandardMaterial({color: '#0ea5e9'})); panel.position.set(0, 0.6, 0.55);
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 16), new THREE.MeshStandardMaterial({color: '#cbd5e1'})); tank.position.set(0, 0.6, -0.6);
+          bMesh.add(chest, panel, tank);
+        } else {
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.7), bMat); torso.position.y = 0.55; bMesh.add(torso);
+        }
+        d.bodyContainer.add(bMesh);
+
+        // --- 武器 ---
+        refs.current.clearGroup(d.weaponContainer);
+        let wMesh = new THREE.Group();
+        const cMat = new THREE.MeshStandardMaterial({color: weaponItem.color, flatShading:true});
+
+        if (weaponItem.type.startsWith('hammer')) {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2), new THREE.MeshStandardMaterial({color:'#78350f'})); 
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.4; 
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.8, 0.4), cMat); head.position.set(0, 0, 1.0); 
+          wMesh.add(grip, head);
+
+        } else if (weaponItem.type === 'sword_hero') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4), new THREE.MeshStandardMaterial({color:'#1e3a8a'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.1;
+          const guard = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.2), new THREE.MeshStandardMaterial({color:'#fbbf24'})); guard.position.z = 0.3;
+          const bladeMat = new THREE.MeshStandardMaterial({color:'#e2e8f0', metalness:1, roughness:0});
+          const bladeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.2), bladeMat); bladeL.position.set(0.1, 0, 0.9);
+          const bladeR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.2), bladeMat); bladeR.position.set(-0.1, 0, 0.9);
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 4), bladeMat); tip.rotation.x = Math.PI/2; tip.position.z = 1.65;
+          const core = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.2), new THREE.MeshStandardMaterial({color:'#38bdf8', emissive:'#38bdf8'})); core.position.z = 0.9;
+          wMesh.add(grip, guard, bladeL, bladeR, tip, core);
+
+        } else if (weaponItem.type.startsWith('sword')) {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4), new THREE.MeshStandardMaterial({color:'#78350f'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.1;
+          const guard = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.2), new THREE.MeshStandardMaterial({color:'#fbbf24'})); guard.position.z = 0.3;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 1.2), cMat); blade.position.z = 0.9;
+          wMesh.add(grip, guard, blade);
+
+        } else if (weaponItem.type === 'galaxy') {
+          cMat.emissive.set('#6366f1');
+          const scale = 3.0; 
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04*scale, 0.04*scale, 0.4*scale), new THREE.MeshStandardMaterial({color:'#1e1b4b'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.1 * scale;
+          const guard = new THREE.Mesh(new THREE.TorusGeometry(0.15*scale, 0.05*scale, 8, 16), new THREE.MeshStandardMaterial({color:'#fbbf24', emissive:'#fbbf24'})); guard.position.z = 0.3 * scale;
+          const blade1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.15*scale, 0), cMat); blade1.position.z = 0.6 * scale; blade1.scale.z = 3;
+          const blade2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.1*scale, 0), cMat); blade2.position.z = 1.0 * scale; blade2.scale.z = 3;
+          wMesh.add(grip, guard, blade1, blade2);
+
+        } else if (weaponItem.type === 'axe_dragon') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2), new THREE.MeshStandardMaterial({color:'#111827'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.8;
+          
+          const bladeMat = new THREE.MeshStandardMaterial({color:'#f97316', emissive:'#ea580c', emissiveIntensity: 0.5});
+          const edgeMat = new THREE.MeshStandardMaterial({color:'#fbbf24', metalness: 0.8});
+
+          const core = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 0.4), new THREE.MeshStandardMaterial({color:'#7f1d1d'}));
+          core.position.set(0, 0, 1.6);
+          
+          const blade1 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 16, 1, false, 0, Math.PI), bladeMat); 
+          blade1.position.set(0.15, 0, 1.6); blade1.rotation.z = -Math.PI/2; blade1.rotation.x = Math.PI/2;
+          
+          const blade2 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 16, 1, false, 0, Math.PI), bladeMat); 
+          blade2.position.set(-0.15, 0, 1.6); blade2.rotation.z = Math.PI/2; blade2.rotation.x = Math.PI/2;
+
+          const edge1 = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.04, 16, 1, false, 0, Math.PI), edgeMat);
+          edge1.position.set(0.15, 0, 1.6); edge1.rotation.z = -Math.PI/2; edge1.rotation.x = Math.PI/2;
+          
+          const edge2 = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.04, 16, 1, false, 0, Math.PI), edgeMat);
+          edge2.position.set(-0.15, 0, 1.6); edge2.rotation.z = Math.PI/2; edge2.rotation.x = Math.PI/2;
+
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 8), edgeMat);
+          spike.rotation.x = Math.PI/2; spike.position.set(0, 0, 2.0);
+
+          wMesh.add(grip, core, blade1, blade2, edge1, edge2, spike);
+
+        } else if (weaponItem.type === 'wand_magic') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 1.5), new THREE.MeshStandardMaterial({color:'#78350f'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.5;
+          const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 1), cMat); orb.position.z = 1.3; cMat.emissive.set('#d946ef');
+          const wrap = new THREE.Mesh(new THREE.TorusKnotGeometry(0.3, 0.05, 64, 8), new THREE.MeshStandardMaterial({color:'#fbbf24'})); wrap.position.z = 1.3;
+          wMesh.add(grip, orb, wrap);
+
+        } else if (weaponItem.type.startsWith('wand')) {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 1.5), new THREE.MeshStandardMaterial({color:'#78350f'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.5;
+          const orb = new THREE.Mesh(new THREE.DodecahedronGeometry(weaponItem.type==='wand_king'?0.3:0.2, 0), cMat); orb.position.z = 1.2;
+          if(weaponItem.type==='wand_king') { cMat.emissive.set('#fbbf24'); }
+          wMesh.add(grip, orb);
+
+        } else if (weaponItem.type === 'axe') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2), new THREE.MeshStandardMaterial({color:'#78350f'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.4;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.5), cMat); blade.position.z = 0.9;
+          wMesh.add(grip, blade);
+
+        } else if (weaponItem.type === 'pickaxe') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2), new THREE.MeshStandardMaterial({color:'#78350f'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.4;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), cMat); head.position.z = 0.9;
+          wMesh.add(grip, head);
+
+        } else if (weaponItem.type === 'pan') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5), new THREE.MeshStandardMaterial({color:'#111'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.2;
+          const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 16), cMat); 
+          pan.rotation.x = Math.PI / 2; pan.position.z = 0.6; 
+          wMesh.add(grip, pan);
+
+        } else if (weaponItem.type === 'harisen') {
+          const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.3), new THREE.MeshStandardMaterial({color:'#78350f'})); grip.position.z = 0.1;
+          const paper = new THREE.Group();
+          for(let i=0; i<5; i++) {
+             const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.8), cMat); p.rotation.z = (i-2)*0.1; paper.add(p);
+          }
+          paper.position.z = 0.6; wMesh.add(grip, paper);
+
+        } else if (weaponItem.type === 'spear_demon') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8), new THREE.MeshStandardMaterial({color:'#111827'}));
+          grip.rotation.x = Math.PI / 2; grip.position.z = 0.6;
+          const bMatPurple = new THREE.MeshStandardMaterial({color:'#a855f7', emissive:'#7e22ce'});
+          const blade1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 4), bMatPurple); blade1.rotation.x = -Math.PI / 2; blade1.position.z = 1.7; 
+          const blade2 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.5, 4), bMatPurple); blade2.rotation.x = -Math.PI / 2; blade2.position.set(0.15, 0, 1.6); blade2.rotation.z = -0.2;
+          const blade3 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.5, 4), bMatPurple); blade3.rotation.x = -Math.PI / 2; blade3.position.set(-0.15, 0, 1.6); blade3.rotation.z = 0.2;
+          wMesh.add(grip, blade1, blade2, blade3);
+        } else if (weaponItem.type === 'kunai') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2), new THREE.MeshStandardMaterial({color:'#111'})); grip.rotation.x = Math.PI/2;
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.02, 8, 16), new THREE.MeshStandardMaterial({color:'#111'})); ring.position.z = -0.15;
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.4, 4), cMat); blade.rotation.x = Math.PI/2; blade.position.z = 0.3;
+          wMesh.add(grip, ring, blade);
+        } else if (weaponItem.type === 'lightsaber') {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3), new THREE.MeshStandardMaterial({color:'#94a3b8'})); grip.rotation.x = Math.PI/2;
+          const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0), new THREE.MeshStandardMaterial({color:'#3b82f6', emissive:'#3b82f6'})); blade.rotation.x = Math.PI/2; blade.position.z = 0.7;
+          wMesh.add(grip, blade);
+        } else if (weaponItem.type === 'sack') {
+          const sack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 1), cMat); sack.position.z = 0.4;
+          const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.1), new THREE.MeshStandardMaterial({color:'#fff'})); ribbon.position.z = 0.1;
+          wMesh.add(sack, ribbon);
+        }
+        
+        d.weaponContainer.add(wMesh);
+      });
+
+      const bgColors = ['#87CEEB', '#FF7F50', '#0f172a']; 
+      sceneRef.current.background = new window.THREE.Color(bgColors[Number(bgLevel)]);
+      
+      if (refs.current.ambientLight && refs.current.dirLight) {
+        refs.current.ambientLight.intensity = Number(bgLevel) === 2 ? 0.2 : 0.6;
+        refs.current.dirLight.intensity = Number(bgLevel) === 2 ? 0.3 : 0.8;
+      }
+      if (refs.current.nightGroup) refs.current.nightGroup.visible = Number(bgLevel) === 2;
+
+      const islandColors = ['#10b981', '#4ade80', '#fbbf24', '#f8fafc'];
+      if (refs.current.groundMat) refs.current.groundMat.color.set(islandColors[Number(islandLevel)]);
+
+      if (refs.current.trees.length > 0) {
+        refs.current.trees.forEach(tGroup => {
+          refs.current.clearGroup(tGroup);
+          const trunk = new window.THREE.Mesh(new window.THREE.CylinderGeometry(0.4, 0.6, 2.5, 5), new window.THREE.MeshStandardMaterial({ color: '#451a03', flatShading: true }));
+          trunk.position.y = 1.25; tGroup.add(trunk);
+
+          const lMat = new window.THREE.MeshStandardMaterial({ color: Number(treeLevel)===0?'#15803d':(Number(treeLevel)===1?'#fbcfe8':'#e11d48'), flatShading: true });
+          
+          if (Number(treeLevel) === 0) {
+            const leafPos = [[0,3.5,0], [1.2,3,0], [-1.2,3,0], [0,3,1.2], [0,3,-1.2], [0,4.5,0]];
+            leafPos.forEach(p => {
+              const m = new window.THREE.Mesh(new window.THREE.DodecahedronGeometry(1.2+Math.random()*0.4, 0), lMat);
+              m.position.set(...p); tGroup.add(m);
+            });
+            refs.current.particles.visible = false;
+          } else if (Number(treeLevel) === 1) { 
+            const leafPos = [[0,3.5,0], [2,4,0], [-2,4,0], [0,4,2], [0,4,-2], [1,5,1], [-1,5,-1]];
+            leafPos.forEach(p => {
+              const m = new window.THREE.Mesh(new window.THREE.DodecahedronGeometry(1.5, 1), lMat); m.scale.y = 0.5; m.position.set(...p); tGroup.add(m);
+            });
+            refs.current.particles.visible = true; refs.current.particles.material.color.set('#fbcfe8');
+          } else if (Number(treeLevel) === 2) { 
+            const b1 = new window.THREE.Mesh(new window.THREE.CylinderGeometry(0.15, 0.3, 2.5, 5), new window.THREE.MeshStandardMaterial({color: '#451a03'}));
+            b1.position.set(0.8, 2.5, 0); b1.rotation.z = -0.5;
+            for(let i=0;i<4;i++){ const f = new window.THREE.Mesh(new window.THREE.DodecahedronGeometry(0.4, 1), lMat); f.position.set((Math.random()-0.5)*0.8, (Math.random()-0.5)*2, (Math.random()-0.5)*0.8); b1.add(f); }
+            const b2 = new window.THREE.Mesh(new window.THREE.CylinderGeometry(0.15, 0.3, 2.0, 5), new window.THREE.MeshStandardMaterial({color: '#451a03'}));
+            b2.position.set(-0.6, 2.2, 0.5); b2.rotation.z = 0.5; b2.rotation.x = -0.3;
+            for(let i=0;i<3;i++){ const f = new window.THREE.Mesh(new window.THREE.DodecahedronGeometry(0.4, 1), lMat); f.position.set((Math.random()-0.5)*0.8, (Math.random()-0.5)*1.5, (Math.random()-0.5)*0.8); b2.add(f); }
+            tGroup.add(b1, b2);
+            refs.current.particles.visible = false; 
+          }
+        });
+      }
+
+      const houses = refs.current.houses;
+      if (houses.tent && houses.wood && houses.brick) {
+        houses.tent.visible = Number(houseLevel) === 0;
+        houses.wood.visible = Number(houseLevel) === 1;
+        houses.brick.visible = Number(houseLevel) === 2;
+      }
+    }
+  }, [
+    isThreeLoaded,
+    equippedHatId, equippedClothId, equippedWeaponId,
+    houseLevel, islandLevel, bgLevel, treeLevel
+  ]);
+
+  return (
+    <>
+      <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      <div 
+        ref={(el) => refs.current.labelDom = el}
+        className="absolute top-0 left-0 text-white font-bold text-xs bg-slate-900/60 backdrop-blur px-2 py-1 rounded pointer-events-none transition-none z-10"
+        style={{ transform: 'translate(-1000px, -1000px)' }}
+      />
+    </>
+  );
+};
+
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('tower'); 
+  
+  const [timeLeft, setTimeLeft] = useStickyState(WORK_TIME, 'pomo_timeLeft');
+  const [isActive, setIsActive] = useState(false); 
+  const [isWorkMode, setIsWorkMode] = useStickyState(true, 'pomo_isWorkMode');
+  const [currentSubject, setCurrentSubject] = useStickyState(SUBJECTS.englishCom.id, 'pomo_subject');
+  const currentSubjectData = SUBJECTS[currentSubject] || SUBJECTS.englishCom;
+  
+  const [totalHeight, setTotalHeight] = useStickyState(0, 'pomo_totalHeight');
+  const [towerSegments, setTowerSegments] = useStickyState([], 'pomo_towerSegments');
+  const [coins, setCoins] = useStickyState(5000, 'pomo_coins'); 
+  
+  const [ownedHats, setOwnedHats] = useStickyState([1], 'pomo_ownedHats');
+  const [ownedClothes, setOwnedClothes] = useStickyState([1], 'pomo_ownedClothes');
+  const [ownedWeapons, setOwnedWeapons] = useStickyState([1], 'pomo_ownedWeapons');
+  
+  const [gachaCountHat, setGachaCountHat] = useStickyState(0, 'pomo_gCountH');
+  const [gachaCountCloth, setGachaCountCloth] = useStickyState(0, 'pomo_gCountC');
+  const [gachaCountWeapon, setGachaCountWeapon] = useStickyState(0, 'pomo_gCountW');
+
+  const [equippedHatId, setEquippedHatId] = useStickyState(1, 'pomo_eqHat');
+  const [equippedClothId, setEquippedClothId] = useStickyState(1, 'pomo_eqCloth');
+  const [equippedWeaponId, setEquippedWeaponId] = useStickyState(1, 'pomo_eqWeapon');
+  const [gachaResult, setGachaResult] = useState(null); 
+
+  const [purchasedTrees, setPurchasedTrees] = useStickyState([0], 'pomo_pTrees');
+  const [purchasedHouses, setPurchasedHouses] = useStickyState([0], 'pomo_pHouses');
+  const [purchasedIslands, setPurchasedIslands] = useStickyState([0], 'pomo_pIslands');
+  const [purchasedBgs, setPurchasedBgs] = useStickyState([0], 'pomo_pBgs');
+
+  const [treeLevel, setTreeLevel] = useStickyState(0, 'pomo_treeLvl');
+  const [houseLevel, setHouseLevel] = useStickyState(0, 'pomo_houseLvl');
+  const [islandLevel, setIslandLevel] = useStickyState(0, 'pomo_islandLvl');
+  const [bgLevel, setBgLevel] = useStickyState(0, 'pomo_bgLvl');
+
+  const [isStrictMode, setIsStrictMode] = useStickyState(false, 'pomo_strict');
+  const [isDarkMode, setIsDarkMode] = useStickyState(false, 'pomo_darkMode');
+  const [isAngry, setIsAngry] = useState(false);
+  const [bgmMode, setBgmMode] = useStickyState('none', 'pomo_bgm');
+
+  const todayStr = new Date().toDateString();
+  const [lastDate, setLastDate] = useStickyState(todayStr, 'pomo_lastDate');
+  const [dailyStudyTime, setDailyStudyTime] = useStickyState(0, 'pomo_dailyStudyTime'); 
+  const [claimedMissions, setClaimedMissions] = useStickyState([], 'pomo_claimedMissions');
+  
+  const [isDailyExpanded, setIsDailyExpanded] = useState(false);
+  const [isMilestoneExpanded, setIsMilestoneExpanded] = useState(false);
+  const [claimedMilestones, setClaimedMilestones] = useStickyState([], 'pomo_claimedMilestones');
+  const [allMilestoneBonusClaimed, setAllMilestoneBonusClaimed] = useStickyState(false, 'pomo_allMilestoneBonusClaimed');
+
+  const audioCtxRef = useRef(null);
+  const bgmSourceRef = useRef(null);
+
+  const skipToNextMode = () => {
+    setIsWorkMode(!isWorkMode);
+    setTimeLeft(!isWorkMode ? WORK_TIME : BREAK_TIME);
+  };
+
+  useEffect(() => {
+    if (lastDate !== todayStr) {
+      setDailyStudyTime(0);
+      setClaimedMissions([]);
+      setLastDate(todayStr);
+    }
+  }, [todayStr, lastDate, setLastDate, setDailyStudyTime, setClaimedMissions]);
+
+  const getPlayerTitle = (totalSec) => {
+    const h = totalSec / 3600;
+    if (h < 5) return '初心者ポモドーロ';
+    if (h < 20) return '駆け出しの建築家';
+    if (h < 50) return '一人前の職人';
+    if (h < 100) return '熟練の棟梁';
+    if (h < 300) return '伝説の塔の主';
+    return '神業ポモドーロマスター';
+  };
+  const [totalStudyTimeAll, setTotalStudyTimeAll] = useStickyState(0, 'pomo_totalStudyTimeAll');
+
+  useEffect(() => {
+    if (towerSegments.length === 0 && totalHeight > 0) {
+      setTowerSegments([{ subjectId: currentSubject, color: currentSubjectData.hex, height: totalHeight }]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let interval = null;
+    if (isActive && !isAngry && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft((prev) => prev - 1);
+        if (isWorkMode) {
+          const addH = 0.01;
+          setTotalHeight((prev) => prev + addH);
+          
+          setTowerSegments((prev) => {
+            const newSegs = [...prev];
+            if (newSegs.length === 0) {
+              newSegs.push({ subjectId: currentSubject, color: currentSubjectData.hex, height: addH });
+              return newSegs;
+            }
+            const last = newSegs[newSegs.length - 1];
+            if (last.subjectId === currentSubject) {
+              last.height += addH;
+            } else {
+              newSegs.push({ subjectId: currentSubject, color: currentSubjectData.hex, height: addH });
+            }
+            return newSegs;
+          });
+
+          setDailyStudyTime((prev) => prev + 1); 
+          setTotalStudyTimeAll((prev) => prev + 1);
+        }
+      }, 1000);
+    } else if (isActive && timeLeft === 0) {
+      if (isWorkMode) { setIsWorkMode(false); setTimeLeft(BREAK_TIME); } 
+      else { setIsWorkMode(true); setTimeLeft(WORK_TIME); }
+    }
+    return () => clearInterval(interval);
+  }, [isActive, isAngry, timeLeft, isWorkMode, currentSubject, currentSubjectData.hex, setTotalStudyTimeAll, setDailyStudyTime, setTotalHeight, setTimeLeft, setTowerSegments]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden && isStrictMode && isActive && isWorkMode) {
+        setIsActive(false); setIsAngry(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isStrictMode, isActive, isWorkMode]);
+
+  useEffect(() => {
+    if (!audioCtxRef.current) audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    const playNoise = (type) => {
+      if (bgmSourceRef.current) { bgmSourceRef.current.stop(); bgmSourceRef.current.disconnect(); }
+      const bufferSize = audioCtxRef.current.sampleRate * 2;
+      const buffer = audioCtxRef.current.createBuffer(1, bufferSize, audioCtxRef.current.sampleRate);
+      const data = buffer.getChannelData(0);
+      if (type === 'rain') {
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1; data[i] = (lastOut + (0.02 * white)) / 1.02; lastOut = data[i]; data[i] *= 3.5;
+        }
+      } else if (type === 'white') {
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtxRef.current.createBufferSource(); noise.buffer = buffer; noise.loop = true;
+      const filter = audioCtxRef.current.createBiquadFilter();
+      if (type === 'rain') { filter.type = 'lowpass'; filter.frequency.value = 400; } else { filter.type = 'allpass'; }
+      const gainNode = audioCtxRef.current.createGain(); gainNode.gain.value = type === 'rain' ? 0.5 : 0.05;
+      noise.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtxRef.current.destination);
+      noise.start(); bgmSourceRef.current = noise;
+    };
+
+    if (isActive && bgmMode !== 'none') {
+      if (audioCtxRef.current.state === 'suspended') audioCtxRef.current.resume();
+      playNoise(bgmMode);
+    } else {
+      if (bgmSourceRef.current) { bgmSourceRef.current.stop(); bgmSourceRef.current = null; }
+    }
+    return () => { if (bgmSourceRef.current) { try { bgmSourceRef.current.stop(); } catch(e){} } };
+  }, [isActive, bgmMode]);
+
+  const toggleTimer = () => { if (!isAngry) setIsActive(!isActive); };
+  const formatTime = (seconds) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+
+  const handleShopItem = (category, level, cost) => {
+    let purchased, setPurchased, setEquip;
+    if (category === 'tree') { purchased = purchasedTrees; setPurchased = setPurchasedTrees; setEquip = setTreeLevel; }
+    else if (category === 'house') { purchased = purchasedHouses; setPurchased = setPurchasedHouses; setEquip = setHouseLevel; }
+    else if (category === 'island') { purchased = purchasedIslands; setPurchased = setPurchasedIslands; setEquip = setIslandLevel; }
+    else { purchased = purchasedBgs; setPurchased = setPurchasedBgs; setEquip = setBgLevel; }
+
+    const numLevel = Number(level);
+    const isAlreadyPurchased = purchased.some(p => Number(p) === numLevel);
+
+    if (isAlreadyPurchased) {
+      setEquip(numLevel); 
+    } else if (coins >= cost) {
+      setCoins(prev => prev - cost);
+      setPurchased([...purchased, numLevel]);
+      setEquip(numLevel);
+    }
+  };
+
+  const drawGacha = (type, times = 1) => {
+    const cost = times * 100;
+    if (coins < cost) return;
+    setCoins(prev => prev - cost);
+    
+    let items, owned, setOwned, count, setCount;
+    if (type === 'hat') { items = HATS; owned = ownedHats; setOwned = setOwnedHats; count = gachaCountHat; setCount = setGachaCountHat; }
+    else if (type === 'cloth') { items = CLOTHES; owned = ownedClothes; setOwned = setOwnedClothes; count = gachaCountCloth; setCount = setGachaCountCloth; }
+    else { items = WEAPONS; owned = ownedWeapons; setOwned = setOwnedWeapons; count = gachaCountWeapon; setCount = setGachaCountWeapon; }
+
+    let results = [];
+    let currentCount = count;
+    let newOwned = [...owned];
+    let refundCoins = 0;
+
+    for (let i = 0; i < times; i++) {
+      let targetRarity = 1;
+      if (currentCount + 1 >= 500) {
+        targetRarity = 5; currentCount = 0; 
+      } else {
+        currentCount++;
+        const r = Math.random() * 100;
+        if (r < 1.0) targetRarity = 5;       
+        else if (r < 4.0) targetRarity = 4; 
+        else if (r < 10.0) targetRarity = 3; 
+        else if (r < 35.0) targetRarity = 2; 
+        else targetRarity = 1;               
+      }
+
+      const pool = items.filter(item => item.rarity === targetRarity);
+      const randItem = pool[Math.floor(Math.random() * pool.length)];
+      const isOwned = newOwned.some(id => Number(id) === randItem.id);
+
+      if (!isOwned) {
+        newOwned.push(randItem.id);
+        results.push({ item: randItem, isNew: true });
+      } else {
+        refundCoins += 50;
+        results.push({ item: randItem, isNew: false });
+      }
+    }
+
+    setOwned(newOwned);
+    setCount(currentCount);
+    if (refundCoins > 0) setCoins(prev => prev + refundCoins);
+
+    setGachaResult({ items: results, type });
+  };
+
+  const claimMission = (missionId, reward) => {
+    if (!claimedMissions.some(id => Number(id) === missionId)) {
+      setCoins(prev => prev + reward);
+      setClaimedMissions([...claimedMissions, missionId]);
+    }
+  };
+
+  const claimMilestone = (milestoneId, reward) => {
+    if (!claimedMilestones.some(id => String(id) === String(milestoneId))) {
+      setCoins(prev => prev + reward);
+      setClaimedMilestones([...claimedMilestones, String(milestoneId)]);
+    }
+  };
+
+  const claimAllMilestoneBonus = () => {
+    if (!allMilestoneBonusClaimed) {
+      setCoins(prev => prev + 10000);
+      setAllMilestoneBonusClaimed(true);
+    }
+  };
+
+  const showCoins = activeTab === 'gacha' || activeTab === 'store';
+  const currentHours = dailyStudyTime / 3600;
+
+  const visibleDailyMissions = isDailyExpanded 
+    ? DAILY_MISSIONS 
+    : [DAILY_MISSIONS.find(m => !claimedMissions.some(id => Number(id) === m.id)) || DAILY_MISSIONS[DAILY_MISSIONS.length - 1]];
+
+  const visibleMilestones = isMilestoneExpanded
+    ? MILESTONE_MISSIONS
+    : [MILESTONE_MISSIONS.find(m => !claimedMilestones.some(id => String(id) === String(m.id))) || MILESTONE_MISSIONS[MILESTONE_MISSIONS.length - 1]];
+
+  const isAllMilestonesCompleted = MILESTONE_MISSIONS.every(m => claimedMilestones.some(id => String(id) === String(m.id)));
+
+  return (
+    <div className={`h-screen w-full flex flex-col font-sans overflow-hidden relative ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
+      
+      {/* 共通ヘッダー (コイン表示) */}
+      <div className={`absolute top-4 right-4 z-50 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 font-black px-4 py-2 rounded-full shadow-sm flex items-center gap-2 border border-amber-200 dark:border-amber-700/50 pointer-events-none transition-opacity duration-300 ${showCoins ? 'opacity-100' : 'opacity-0'}`}>
+        <Coins className="w-5 h-5" /> {coins.toLocaleString()}
+      </div>
+
+      <div className="flex-1 relative overflow-hidden">
+        
+        {/* TAB 1: Tower 3D View */}
+        <div className={`absolute inset-0 transition-opacity duration-300 ${activeTab === 'tower' ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}>
+          <div className="absolute top-6 left-1/2 transform -translate-x-1/2 z-20 flex flex-col items-center pointer-events-auto w-full max-w-[340px]">
+            <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-md p-2.5 pl-4 pr-3 rounded-full shadow-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between w-full">
+              <div className="flex items-center gap-4 pl-1">
+                <button onClick={toggleTimer} disabled={isAngry} className={`w-12 h-12 rounded-full flex items-center justify-center shadow-md transition-transform hover:scale-105 disabled:opacity-50 flex-shrink-0 ${isActive ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400' : 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-800'}`}>
+                  {isActive ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-1" />}
+                </button>
+                <div className="flex flex-col justify-center min-w-[100px] items-center">
+                  <span className={`text-[10px] font-bold tracking-wider uppercase mb-0.5 leading-none ${isWorkMode ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {isWorkMode ? `${currentSubjectData.label} 集中` : '休憩中'}
+                  </span>
+                  <div className={`text-3xl font-black font-mono leading-none tracking-tight ${isAngry ? 'text-red-500' : 'text-slate-800 dark:text-slate-100'}`}>
+                    {formatTime(timeLeft)}
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-1 flex items-center">
+                    高さ: <span className="text-indigo-600 dark:text-indigo-400 ml-1">{totalHeight.toFixed(2)}m</span>
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center border-l border-slate-200 dark:border-slate-700 pl-4 pr-1">
+                <button onClick={skipToNextMode} className="text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors p-2" title="次のモードへスキップ">
+                  <SkipForward className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <Tower3DView 
+            totalHeight={totalHeight} 
+            towerSegments={towerSegments}
+            isWorkMode={isWorkMode} 
+            isActive={isActive} 
+            subjectColor={currentSubjectData.hex}
+            equippedHatId={equippedHatId}
+            equippedClothId={equippedClothId}
+            equippedWeaponId={equippedWeaponId}
+            houseLevel={houseLevel}
+            islandLevel={islandLevel}
+            bgLevel={bgLevel}
+            treeLevel={treeLevel}
+          />
+        </div>
+
+        {/* TAB 2: Timer Settings */}
+        <div className={`h-full flex flex-col p-6 items-center justify-center transition-opacity duration-300 ${activeTab === 'timer' ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none absolute inset-0'}`}>
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-8 flex flex-col items-center max-h-[80vh] overflow-y-auto custom-scrollbar">
+            <h2 className="text-xl font-black mb-6 text-slate-800 dark:text-slate-100">教科の変更</h2>
+            <div className="flex flex-wrap justify-center gap-3">
+              {Object.values(SUBJECTS).map((sub) => (
+                <button key={sub.id} disabled={isActive && isWorkMode} onClick={() => setCurrentSubject(sub.id)}
+                  className={`px-5 py-3 rounded-full text-sm font-bold transition-all ${currentSubjectData.id === sub.id ? `${sub.twBg} text-white shadow-md transform scale-105` : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 disabled:opacity-50'}`}>
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* TAB 3: Gacha & Dress-up */}
+        <div className={`h-full overflow-y-auto p-4 md:p-6 transition-opacity duration-300 ${activeTab === 'gacha' ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none absolute inset-0'}`}>
+          <div className="max-w-5xl mx-auto pb-20 pt-12">
+            
+            {/* ガチャ結果ポップアップ (10連対応) */}
+            {gachaResult && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl p-6 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                  <h3 className="text-2xl font-black text-center mb-6 text-slate-800 dark:text-white">ガチャ結果</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    {gachaResult.items.map((res, idx) => (
+                      <div key={idx} className={`p-3 rounded-2xl border-2 flex flex-col items-center text-center ${res.item.rarity >= 3 ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-500/50' : 'border-slate-100 bg-slate-50 dark:bg-slate-700 dark:border-slate-600'}`}>
+                        <span className="text-2xl mb-1">{res.isNew ? '🎉' : '♻️'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-black text-white mb-1 ${res.item.rarity===5?'bg-indigo-600':res.item.rarity===4?'bg-orange-500':res.item.rarity===3?'bg-amber-500':res.item.rarity===2?'bg-blue-500':'bg-slate-400 dark:bg-slate-500'}`}>★{res.item.rarity}</span>
+                        <span className="font-bold text-xs truncate w-full text-slate-800 dark:text-slate-200">{res.item.name}</span>
+                        {!res.isNew && <span className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">ダブり (+50C)</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => setGachaResult(null)} className="mt-8 w-full py-3 bg-slate-800 dark:bg-slate-700 text-white rounded-xl font-bold hover:bg-slate-700 dark:hover:bg-slate-600">閉じる</button>
+                </div>
+              </div>
+            )}
+
+            <h2 className="text-2xl font-black mb-6 text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <Gift className="w-6 h-6 text-indigo-500" /> ガチャ＆着せ替え
+            </h2>
+
+            <div className="grid grid-cols-3 gap-3 mb-8">
+              <div className="bg-indigo-500 p-4 rounded-3xl text-white shadow-md flex flex-col items-center">
+                <h3 className="font-black text-center mb-1 text-sm">帽子ガチャ</h3>
+                <div className="text-[10px] text-indigo-200 mb-3">天井: あと {500 - gachaCountHat}回</div>
+                <div className="flex gap-2 w-full">
+                  <button onClick={() => drawGacha('hat', 1)} disabled={coins < 100} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">1回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>100</span></button>
+                  <button onClick={() => drawGacha('hat', 10)} disabled={coins < 1000} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">10回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>1000</span></button>
+                </div>
+              </div>
+              <div className="bg-emerald-500 p-4 rounded-3xl text-white shadow-md flex flex-col items-center">
+                <h3 className="font-black text-center mb-1 text-sm">服ガチャ</h3>
+                <div className="text-[10px] text-emerald-200 mb-3">天井: あと {500 - gachaCountCloth}回</div>
+                <div className="flex gap-2 w-full">
+                  <button onClick={() => drawGacha('cloth', 1)} disabled={coins < 100} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">1回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>100</span></button>
+                  <button onClick={() => drawGacha('cloth', 10)} disabled={coins < 1000} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">10回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>1000</span></button>
+                </div>
+              </div>
+              <div className="bg-rose-500 p-4 rounded-3xl text-white shadow-md flex flex-col items-center">
+                <h3 className="font-black text-center mb-1 text-sm">武器ガチャ</h3>
+                <div className="text-[10px] text-rose-200 mb-3">天井: あと {500 - gachaCountWeapon}回</div>
+                <div className="flex gap-2 w-full">
+                  <button onClick={() => drawGacha('weapon', 1)} disabled={coins < 100} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">1回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>100</span></button>
+                  <button onClick={() => drawGacha('weapon', 10)} disabled={coins < 1000} className="flex-1 bg-white/20 hover:bg-white/30 py-2 rounded-xl text-xs font-bold flex flex-col items-center disabled:opacity-50">10回 <span className="text-[10px] flex items-center mt-1"><Coins className="w-3 h-3 mr-1"/>1000</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+                <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-3 border-b dark:border-slate-800 pb-2 text-sm">帽子 ({ownedHats.length}/{HATS.length})</h3>
+                <div className="grid grid-cols-1 gap-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                  {[...HATS].sort((a,b)=>b.rarity-a.rarity).map(hat => {
+                    const isOwned = ownedHats.some(id => Number(id) === hat.id); 
+                    const isEquipped = Number(equippedHatId) === hat.id;
+                    return (
+                      <button key={hat.id} disabled={!isOwned} onClick={() => setEquippedHatId(hat.id)}
+                        className={`p-2 rounded-xl text-xs font-bold text-left truncate border flex items-center justify-between ${!isOwned ? 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 border-transparent' : isEquipped ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-600 ring-2 ring-indigo-500' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}>
+                        <span>{isOwned ? hat.name : '？？？'}</span>
+                        {isOwned && <span className={`text-[9px] px-1.5 rounded ${hat.rarity===5?'bg-indigo-500 text-white':hat.rarity===4?'bg-orange-500 text-white':hat.rarity===3?'bg-amber-400 text-white':hat.rarity===2?'bg-blue-400 text-white':'text-slate-500 dark:text-slate-400'}`}>★{hat.rarity}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+                <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-3 border-b dark:border-slate-800 pb-2 text-sm">服 ({ownedClothes.length}/{CLOTHES.length})</h3>
+                <div className="grid grid-cols-1 gap-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                  {[...CLOTHES].sort((a,b)=>b.rarity-a.rarity).map(cloth => {
+                    const isOwned = ownedClothes.some(id => Number(id) === cloth.id);
+                    const isEquipped = Number(equippedClothId) === cloth.id;
+                    return (
+                      <button key={cloth.id} disabled={!isOwned} onClick={() => setEquippedClothId(cloth.id)}
+                        className={`p-2 rounded-xl text-xs font-bold text-left truncate border flex items-center justify-between ${!isOwned ? 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 border-transparent' : isEquipped ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-600 ring-2 ring-emerald-500' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}>
+                        <span>{isOwned ? cloth.name : '？？？'}</span>
+                        {isOwned && <span className={`text-[9px] px-1.5 rounded ${cloth.rarity===5?'bg-indigo-500 text-white':cloth.rarity===4?'bg-orange-500 text-white':cloth.rarity===3?'bg-amber-400 text-white':cloth.rarity===2?'bg-blue-400 text-white':'text-slate-500 dark:text-slate-400'}`}>★{cloth.rarity}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+                <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-3 border-b dark:border-slate-800 pb-2 text-sm">武器 ({ownedWeapons.length}/{WEAPONS.length})</h3>
+                <div className="grid grid-cols-1 gap-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                  {[...WEAPONS].sort((a,b)=>b.rarity-a.rarity).map(weapon => {
+                    const isOwned = ownedWeapons.some(id => Number(id) === weapon.id);
+                    const isEquipped = Number(equippedWeaponId) === weapon.id;
+                    return (
+                      <button key={weapon.id} disabled={!isOwned} onClick={() => setEquippedWeaponId(weapon.id)}
+                        className={`p-2 rounded-xl text-xs font-bold text-left truncate border flex items-center justify-between ${!isOwned ? 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 border-transparent' : isEquipped ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-600 ring-2 ring-rose-500' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}>
+                        <span>{isOwned ? weapon.name : '？？？'}</span>
+                        {isOwned && <span className={`text-[9px] px-1.5 rounded ${weapon.rarity===5?'bg-indigo-500 text-white':weapon.rarity===4?'bg-orange-500 text-white':weapon.rarity===3?'bg-amber-400 text-white':weapon.rarity===2?'bg-blue-400 text-white':'text-slate-500 dark:text-slate-400'}`}>★{weapon.rarity}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* TAB 4: Store */}
+        <div className={`h-full overflow-y-auto p-4 md:p-6 transition-opacity duration-300 ${activeTab === 'store' ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none absolute inset-0'}`}>
+          <div className="max-w-2xl mx-auto pb-20 pt-12">
+            <h2 className="text-2xl font-black mb-6 text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <ShoppingCart className="w-6 h-6 text-indigo-500" /> ショップ
+            </h2>
+            <div className="space-y-6">
+              {Object.entries(SHOP_ITEMS).map(([key, category]) => {
+                let currentLevel, purchasedLevels;
+                if (key === 'tree') { currentLevel = treeLevel; purchasedLevels = purchasedTrees; }
+                else if (key === 'house') { currentLevel = houseLevel; purchasedLevels = purchasedHouses; }
+                else if (key === 'island') { currentLevel = islandLevel; purchasedLevels = purchasedIslands; }
+                else { currentLevel = bgLevel; purchasedLevels = purchasedBgs; }
+
+                return (
+                  <div key={key} className="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-100 dark:border-slate-800">
+                    <h3 className="font-bold text-lg mb-4 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                      <span className="text-2xl">{category.icon}</span> {category.title}
+                    </h3>
+                    <div className="space-y-3">
+                      <button onClick={() => handleShopItem(key, 0, 0)} className={`w-full p-3 rounded-xl border font-bold text-sm text-left transition-colors ${Number(currentLevel) === 0 ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-600 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
+                        デフォルト設定に戻す
+                      </button>
+
+                      {category.levels.map((item) => {
+                        const isPurchased = purchasedLevels.some(p => Number(p) === item.level);
+                        const isEquipped = Number(currentLevel) === item.level;
+                        const canBuy = coins >= item.cost && !isPurchased; 
+
+                        return (
+                          <div key={item.level} className={`flex items-center justify-between p-4 rounded-2xl border ${isEquipped ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-600' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className={`font-black ${isEquipped ? 'text-indigo-800 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-200'}`}>{item.name}</span>
+                                {isEquipped && <span className="text-[10px] bg-indigo-500 text-white px-2 py-0.5 rounded-full font-bold">装備中</span>}
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{item.desc}</p>
+                            </div>
+                            
+                            {isPurchased ? (
+                              !isEquipped && (
+                                <button onClick={() => handleShopItem(key, item.level, 0)} className="px-4 py-2 rounded-full font-bold text-sm bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+                                  装備する
+                                </button>
+                              )
+                            ) : (
+                              <button onClick={() => handleShopItem(key, item.level, item.cost)} disabled={!canBuy} className={`px-4 py-2 rounded-full font-bold text-sm flex items-center gap-1 transition-all ${canBuy ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600'}`}>
+                                <Coins className="w-4 h-4" /> {item.cost.toLocaleString()}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* TAB 5: Stats & Settings */}
+        <div className={`h-full overflow-y-auto p-4 md:p-6 transition-opacity duration-300 ${activeTab === 'stats' ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none absolute inset-0'}`}>
+          <div className="max-w-2xl mx-auto space-y-6 pb-20 pt-12">
+            
+            <h2 className="text-2xl font-black mb-6 text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <BarChart3 className="w-6 h-6 text-indigo-500" /> 記録と設定
+            </h2>
+
+            {/* プレイヤーの記憶 */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-500 shrink-0">
+                <BookOpen className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="font-black text-lg text-slate-800 dark:text-slate-100">{getPlayerTitle(totalStudyTimeAll)}</h3>
+                <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">
+                  累計学習: <span className="text-indigo-600 dark:text-indigo-400">{(totalStudyTimeAll / 3600).toFixed(1)}時間</span>
+                </p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">ガチャを回した回数: {gachaCountHat + gachaCountCloth + gachaCountWeapon + (ownedHats.length+ownedClothes.length+ownedWeapons.length-3)}回</p>
+              </div>
+            </div>
+
+            {/* 建築物ミッション (常設) */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-bold flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                  <Building2 className="w-4 h-4 text-emerald-500" /> 建築物ミッション (常設)
+                </h2>
+                <button 
+                  onClick={() => setIsMilestoneExpanded(!isMilestoneExpanded)}
+                  className="text-slate-400 hover:text-emerald-500 transition-colors p-1 bg-slate-50 dark:bg-slate-800 rounded-full"
+                >
+                  {isMilestoneExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                </button>
+              </div>
+              {isMilestoneExpanded && <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">塔の高さが目標に達すると報酬がもらえます。すべて達成で特大ボーナス！</p>}
+              
+              <div className="space-y-3">
+                {visibleMilestones.map(mission => {
+                  const isCompleted = totalHeight >= mission.height;
+                  const isClaimed = claimedMilestones.includes(String(mission.id));
+                  const progressPct = Math.min(100, (totalHeight / mission.height) * 100);
+
+                  return (
+                    <div key={mission.id} className={`flex items-center justify-between p-4 rounded-2xl border ${isClaimed ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : isCompleted ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700/50' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
+                      <div className="flex-1 mr-4">
+                        <div className="flex justify-between mb-1 items-end">
+                          <span className={`font-bold text-sm ${isClaimed ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}`}>
+                            {mission.name} を超える
+                          </span>
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                            {totalHeight.toFixed(1)} / {mission.height}m
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div className={`h-full transition-all duration-500 ${isClaimed ? 'bg-slate-300 dark:bg-slate-600' : isCompleted ? 'bg-emerald-400' : 'bg-indigo-400'}`} style={{ width: `${progressPct}%` }} />
+                        </div>
+                      </div>
+                      <div className="flex-shrink-0">
+                        {isClaimed ? (
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">クリア</span>
+                        ) : isCompleted ? (
+                          <button onClick={() => claimMilestone(mission.id, mission.reward)} className="text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm transition-colors">
+                            <Coins className="w-3 h-3" /> {mission.reward} 獲得
+                          </button>
+                        ) : (
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                            <Coins className="w-3 h-3" /> {mission.reward}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              
+              {/* 全達成ボーナス */}
+              {isMilestoneExpanded && (
+                <div className={`mt-4 p-4 rounded-2xl border-2 flex items-center justify-between ${allMilestoneBonusClaimed ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : isAllMilestonesCompleted ? 'bg-amber-50 dark:bg-amber-900/30 border-amber-400 dark:border-amber-600 animate-pulse' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 opacity-50'}`}>
+                  <div>
+                    <span className="font-black text-sm text-slate-800 dark:text-slate-200">全ミッション達成ボーナス！</span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">偉大な建築物をすべて超えた証</p>
+                  </div>
+                  {allMilestoneBonusClaimed ? (
+                    <span className="text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">受取済</span>
+                  ) : isAllMilestonesCompleted ? (
+                    <button onClick={claimAllMilestoneBonus} className="text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-full flex items-center gap-1 shadow-md transition-colors">
+                      <Coins className="w-4 h-4" /> 10,000 獲得！
+                    </button>
+                  ) : (
+                    <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                      <Coins className="w-3 h-3" /> 10,000
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* デイリーミッション */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-sm font-bold flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                  <CheckCircle2 className="w-4 h-4 text-indigo-500" /> デイリーミッション
+                </h2>
+                <button 
+                  onClick={() => setIsDailyExpanded(!isDailyExpanded)}
+                  className="text-slate-400 hover:text-indigo-500 transition-colors p-1 bg-slate-50 dark:bg-slate-800 rounded-full"
+                >
+                  {isDailyExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                </button>
+              </div>
+              <div className="space-y-3">
+                {visibleDailyMissions.map(mission => {
+                  const isCompleted = currentHours >= mission.targetHours;
+                  const isClaimed = claimedMissions.some(id => Number(id) === mission.id);
+                  const progressPct = Math.min(100, (currentHours / mission.targetHours) * 100);
+
+                  return (
+                    <div key={mission.id} className={`flex items-center justify-between p-4 rounded-2xl border ${isClaimed ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : isCompleted ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/50' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
+                      <div className="flex-1 mr-4">
+                        <div className="flex justify-between mb-1 items-end">
+                          <span className={`font-bold text-sm ${isClaimed ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}`}>
+                            {mission.targetHours}時間 勉強する
+                          </span>
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                            {currentHours.toFixed(1)} / {mission.targetHours}h
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div className={`h-full transition-all duration-500 ${isClaimed ? 'bg-slate-300 dark:bg-slate-600' : isCompleted ? 'bg-amber-400' : 'bg-indigo-400'}`} style={{ width: `${progressPct}%` }} />
+                        </div>
+                      </div>
+                      <div className="flex-shrink-0">
+                        {isClaimed ? (
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">クリア</span>
+                        ) : isCompleted ? (
+                          <button onClick={() => claimMission(mission.id, mission.reward)} className="text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm transition-colors">
+                            <Coins className="w-3 h-3" /> {mission.reward} 獲得
+                          </button>
+                        ) : (
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                            <Coins className="w-3 h-3" /> {mission.reward}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 p-6 space-y-6">
+              <h2 className="text-sm font-bold flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <Settings className="w-4 h-4" /> システム設定
+              </h2>
+              
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200"><Music className="w-4 h-4 text-indigo-500" /> BGM</label>
+                <select value={bgmMode} onChange={(e) => setBgmMode(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="none">オフ</option>
+                  <option value="rain">雨の音 (リラックス)</option>
+                  <option value="white">ホワイトノイズ (集中)</option>
+                </select>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200">
+                    {isDarkMode ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-orange-400" />} ダークモード
+                  </label>
+                  <button onClick={() => setIsDarkMode(!isDarkMode)} className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors ${isDarkMode ? 'bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isDarkMode ? 'translate-x-7' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200"><ShieldAlert className="w-4 h-4 text-red-500" /> 厳格モード</label>
+                  <button onClick={() => setIsStrictMode(!isStrictMode)} className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors ${isStrictMode ? 'bg-red-500' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isStrictMode ? 'translate-x-7' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <nav className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-around items-center pb-safe pt-2 px-1 z-50">
+        {[
+          { id: 'tower', icon: BoxIcon, label: '3Dタワー' },
+          { id: 'timer', icon: Clock, label: '教科選択' },
+          { id: 'gacha', icon: Shirt, label: 'ガチャ' },
+          { id: 'store', icon: ShoppingCart, label: 'ショップ' },
+          { id: 'stats', icon: BarChart3, label: '記録/設定' },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActiveTab = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center flex-1 h-14 rounded-xl transition-all ${isActiveTab ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
+            >
+              <Icon className={`w-5 h-5 mb-1 ${isActiveTab ? 'fill-indigo-50/50 dark:fill-indigo-900/50' : ''}`} />
+              <span className="text-[10px] font-bold">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <style dangerouslySetInnerHTML={{__html: `
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+      `}} />
+    </div>
+  );
+}
